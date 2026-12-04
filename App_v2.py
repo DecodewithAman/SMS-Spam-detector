@@ -4,15 +4,17 @@ import streamlit as st
 import joblib
 import re
 import ipaddress
-from urllib.parse import urlparse
 import cv2
 import io
 import zipfile
 import urllib.request
 import pandas as pd
+
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import urlparse
 from deep_translator import GoogleTranslator
+
 
 # ==========================================
 # LOAD TRAINED MODELS
@@ -65,7 +67,7 @@ def explain_message(message):
 
 def detect_links(message):
     return re.findall(
-        r"https?://\S+|www\.\S+",
+        r"https?://[^\s]+|www\.[^\s]+",
         message,
         re.IGNORECASE
     )
@@ -105,197 +107,7 @@ def detect_category(message):
     ]):
         return "🛍️ Promotional Message"
 
-    else:
-        return "⚠️ Other / Unclassified Message"
-
-
-# ==========================================
-# FEATURE 3: FAKE BANK ALERT DETECTION
-# ==========================================
-
-def analyze_sender(sender):
-    sender = sender.strip()
-    reasons = []
-    score = 0
-
-    if not sender:
-        return 0, "Unknown", ["No sender information provided."]
-
-    if len(sender) < 5:
-        score += 20
-        reasons.append("Sender ID is unusually short.")
-
-    if len(sender) > 15:
-        score += 20
-        reasons.append("Sender ID is unusually long.")
-
-    if not sender.replace("+", "").replace("-", "").replace(" ", "").isdigit():
-        if any(char.isdigit() for char in sender):
-            score += 15
-            reasons.append("Sender ID contains a mixed letter-number pattern.")
-
-    if sender.lower() in ["unknown", "private", "anonymous", "hidden"]:
-        score += 40
-        reasons.append("Sender identity is hidden or unknown.")
-
-    score = min(score, 100)
-
-    if score >= 50:
-        level = "High Risk"
-    elif score >= 20:
-        level = "Medium Risk"
-    else:
-        level = "Low Risk"
-
-    if not reasons:
-        reasons.append("No obvious suspicious sender pattern detected.")
-
-    return score, level, reasons
-    
-def analyze_phishing_url(url):
-    score = 0
-    reasons = []
-
-    try:
-        parsed = urlparse(url.strip())
-        domain = parsed.hostname
-
-        if not parsed.scheme or not domain:
-            return 0, "Invalid URL", ["Please enter a valid URL."]
-
-        if parsed.scheme.lower() != "https":
-            score += 15
-            reasons.append("URL does not use HTTPS.")
-
-        if domain.lower().startswith("www."):
-            domain = domain[4:]
-
-        try:
-            ipaddress.ip_address(domain)
-            score += 30
-            reasons.append("URL uses an IP address instead of a domain name.")
-        except ValueError:
-            pass
-
-        suspicious_words = [
-            "login", "verify", "update", "secure",
-            "account", "banking", "password",
-            "claim", "free", "winner"
-        ]
-
-        if any(word in url.lower() for word in suspicious_words):
-            score += 20
-            reasons.append("URL contains suspicious keywords.")
-
-        if len(url) > 100:
-            score += 15
-            reasons.append("URL is unusually long.")
-
-        if "@" in parsed.netloc:
-            score += 30
-            reasons.append("URL contains an unusual @ symbol.")
-
-        shortened_domains = [
-            "bit.ly", "tinyurl.com", "t.co",
-            "is.gd", "cutt.ly", "shorturl.at"
-        ]
-
-        if domain.lower() in shortened_domains:
-            score += 25
-            reasons.append("URL uses a shortened link.")
-
-        score = min(score, 100)
-
-        if score >= 60:
-            level = "High Risk"
-        elif score >= 30:
-            level = "Medium Risk"
-        else:
-            level = "Low Risk"
-
-        if not reasons:
-            reasons.append("No obvious suspicious URL patterns detected.")
-
-        return score, level, reasons
-
-    except Exception:
-        return 0, "Invalid URL", ["Unable to analyze this URL."]
-
-
-def detect_fake_bank_alert(message):
-    msg = message.lower()
-
-    bank_keywords = [
-        "bank", "sbi", "hdfc", "icici",
-        "axis bank", "kotak", "pnb",
-        "account", "debit card", "credit card"
-    ]
-
-    scam_keywords = [
-        "account blocked", "account suspended",
-        "update kyc", "kyc expired",
-        "verify your account", "otp",
-        "click here", "immediately",
-        "urgent", "link", "transaction failed",
-        "suspended", "blocked", "verify",
-        "kyc", "password"
-    ]
-
-    has_bank_keyword = any(
-        word in msg for word in bank_keywords
-    )
-
-    has_scam_keyword = any(
-        word in msg for word in scam_keywords
-    )
-
-    has_link = bool(detect_links(message))
-
-    if has_bank_keyword and (
-        has_scam_keyword or has_link
-    ):
-        return (
-            True,
-            "Possible Fake Bank Alert",
-            "Do not click links or share OTPs. "
-            "Verify directly through your bank's official app or website."
-        )
-
-    return (
-        False,
-        "No obvious fake bank alert detected",
-        "Always verify unexpected banking messages independently."
-    )
-
-
-# ==========================================
-# FEATURE 4: QR CODE SCANNER
-# ==========================================
-
-def scan_qr_code(uploaded_file):
-    file_bytes = uploaded_file.getvalue()
-
-    image_array = np.frombuffer(
-        file_bytes,
-        dtype=np.uint8
-    )
-
-    image = cv2.imdecode(
-        image_array,
-        cv2.IMREAD_COLOR
-    )
-
-    if image is None:
-        return None
-
-    detector = cv2.QRCodeDetector()
-
-    decoded_text, points, _ = detector.detectAndDecode(image)
-
-    if decoded_text:
-        return decoded_text
-
-    return None
+    return "⚠️ Other / Unclassified Message"
 
 
 # ==========================================
@@ -343,7 +155,6 @@ def calculate_risk_score(message, prediction):
 
 def generate_safety_advice(message, category, risk_score):
     msg = message.lower()
-
     reasons = []
     advice = []
 
@@ -364,7 +175,7 @@ def generate_safety_advice(message, category, risk_score):
         "account blocked", "verify"
     ]):
         reasons.append("The message creates urgency or pressure.")
-        advice.append("Do not rush. Verify the message independently.")
+        advice.append("Do not rush. Verify independently.")
 
     if any(word in msg for word in [
         "winner", "prize", "lottery", "claim now"
@@ -384,19 +195,229 @@ def generate_safety_advice(message, category, risk_score):
 
     if risk_score >= 70:
         status = "High Risk"
-        advice.append(
-            "Do not respond. Block and report the message if suspicious."
-        )
-
+        advice.append("Do not respond. Block and report if suspicious.")
     elif risk_score >= 40:
         status = "Medium Risk"
         advice.append("Verify the sender before taking any action.")
-
     else:
         status = "Low Risk"
         advice.append("Continue using normal safety precautions.")
 
     return status, reasons, advice
+
+
+# ==========================================
+# FEATURE 3: FAKE BANK ALERT DETECTION
+# ==========================================
+
+def detect_fake_bank_alert(message):
+    msg = message.lower()
+
+    bank_keywords = [
+        "bank", "sbi", "hdfc", "icici",
+        "axis bank", "kotak", "pnb",
+        "account", "debit card", "credit card"
+    ]
+
+    scam_keywords = [
+        "account blocked", "account suspended",
+        "update kyc", "kyc expired",
+        "verify your account", "otp",
+        "click here", "immediately",
+        "urgent", "link", "transaction failed",
+        "suspended", "blocked", "verify",
+        "kyc", "password"
+    ]
+
+    has_bank_keyword = any(
+        word in msg for word in bank_keywords
+    )
+
+    has_scam_keyword = any(
+        word in msg for word in scam_keywords
+    )
+
+    has_link = bool(detect_links(message))
+
+    if has_bank_keyword and (has_scam_keyword or has_link):
+        return (
+            True,
+            "Possible Fake Bank Alert",
+            "Do not click links or share OTPs. "
+            "Verify directly through your bank's official app or website."
+        )
+
+    return (
+        False,
+        "No obvious fake bank alert detected",
+        "Always verify unexpected banking messages independently."
+    )
+
+
+# ==========================================
+# FEATURE 4: QR CODE SCANNER
+# ==========================================
+
+def scan_qr_code(uploaded_file):
+    file_bytes = uploaded_file.getvalue()
+
+    image_array = np.frombuffer(
+        file_bytes,
+        dtype=np.uint8
+    )
+
+    image = cv2.imdecode(
+        image_array,
+        cv2.IMREAD_COLOR
+    )
+
+    if image is None:
+        return None
+
+    detector = cv2.QRCodeDetector()
+    decoded_text, points, _ = detector.detectAndDecode(image)
+
+    if decoded_text:
+        return decoded_text
+
+    return None
+
+
+# ==========================================
+# FEATURE 5: SENDER INTELLIGENCE
+# ==========================================
+
+def analyze_sender(sender):
+    sender = sender.strip()
+    reasons = []
+    score = 0
+
+    if not sender:
+        return 0, "Unknown", ["No sender information provided."]
+
+    if len(sender) < 5:
+        score += 20
+        reasons.append("Sender ID is unusually short.")
+
+    if len(sender) > 15:
+        score += 20
+        reasons.append("Sender ID is unusually long.")
+
+    if not sender.replace("+", "").replace("-", "").replace(" ", "").isdigit():
+        if any(char.isdigit() for char in sender):
+            score += 15
+            reasons.append("Sender ID contains a mixed letter-number pattern.")
+
+    if sender.lower() in ["unknown", "private", "anonymous", "hidden"]:
+        score += 40
+        reasons.append("Sender identity is hidden or unknown.")
+
+    score = min(score, 100)
+
+    if score >= 50:
+        level = "High Risk"
+    elif score >= 20:
+        level = "Medium Risk"
+    else:
+        level = "Low Risk"
+
+    if not reasons:
+        reasons.append("No obvious suspicious sender pattern detected.")
+
+    return score, level, reasons
+
+
+# ==========================================
+# FEATURE 6: PHISHING URL ANALYZER
+# ==========================================
+
+def analyze_phishing_url(url):
+    score = 0
+    reasons = []
+
+    try:
+        url = url.strip()
+
+        if not url:
+            return 0, "Invalid URL", ["Please enter a URL."]
+
+        # Add a scheme if the user enters only a domain
+        if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
+            url = "https://" + url
+
+        parsed = urlparse(url)
+        domain = parsed.hostname
+
+        if not domain:
+            return 0, "Invalid URL", ["Please enter a valid URL."]
+
+        if parsed.scheme.lower() not in ["http", "https"]:
+            return 0, "Invalid URL", ["Only HTTP and HTTPS URLs are supported."]
+
+        if parsed.scheme.lower() != "https":
+            score += 15
+            reasons.append("URL does not use HTTPS.")
+
+        domain = domain.lower()
+
+        if domain.startswith("www."):
+            domain = domain[4:]
+
+        # Check IP address
+        try:
+            ipaddress.ip_address(domain)
+            score += 30
+            reasons.append("URL uses an IP address instead of a domain name.")
+        except ValueError:
+            pass
+
+        # Check suspicious keywords
+        suspicious_words = [
+            "login", "verify", "update", "secure",
+            "account", "banking", "password",
+            "claim", "free", "winner"
+        ]
+
+        if any(word in url.lower() for word in suspicious_words):
+            score += 20
+            reasons.append("URL contains suspicious keywords.")
+
+        # Check URL length
+        if len(url) > 100:
+            score += 15
+            reasons.append("URL is unusually long.")
+
+        # Check @ symbol
+        if "@" in parsed.netloc:
+            score += 30
+            reasons.append("URL contains an unusual @ symbol.")
+
+        # Check shortened domains
+        shortened_domains = [
+            "bit.ly", "tinyurl.com", "t.co",
+            "is.gd", "cutt.ly", "shorturl.at"
+        ]
+
+        if domain in shortened_domains:
+            score += 25
+            reasons.append("URL uses a shortened link.")
+
+        score = min(score, 100)
+
+        if score >= 60:
+            level = "High Risk"
+        elif score >= 30:
+            level = "Medium Risk"
+        else:
+            level = "Low Risk"
+
+        if not reasons:
+            reasons.append("No obvious suspicious URL patterns detected.")
+
+        return score, level, reasons
+
+    except Exception:
+        return 0, "Invalid URL", ["Unable to analyze this URL."]
 
 
 # ==========================================
@@ -434,9 +455,7 @@ if "sms_history" not in st.session_state:
 st.title("📩 SmartSMS")
 st.subheader("AI-Powered SMS Security System")
 
-st.write(
-    "Check suspicious messages using Machine Learning."
-)
+st.write("Check suspicious messages using Machine Learning.")
 
 message = st.text_area(
     "Enter your SMS message:",
@@ -475,14 +494,12 @@ if st.button("Analyze Message"):
         st.warning("Please provide translation consent.")
 
     else:
-
-        # TRANSLATION
         analysis_message = message
 
+        # Translation
         if language != "English":
             try:
                 with st.spinner("Translating message..."):
-
                     analysis_message = GoogleTranslator(
                         source="auto",
                         target="en"
@@ -492,22 +509,15 @@ if st.button("Analyze Message"):
                 st.write(analysis_message)
 
             except Exception:
-                st.error(
-                    "Translation failed. Please check your internet "
-                    "connection and try again."
-                )
+                st.error("Translation failed. Check your internet connection.")
                 st.stop()
 
-        # MACHINE LEARNING PREDICTION
-
+        # Machine Learning Prediction
         cleaned = clean_text(analysis_message)
-
         features = tfidf.transform([cleaned])
-
         prediction = model.predict(features)[0]
 
-        # RISK SCORE
-
+        # Risk Score
         risk_text = message + " " + analysis_message
 
         risk_score, risk_level = calculate_risk_score(
@@ -515,16 +525,12 @@ if st.button("Analyze Message"):
             prediction
         )
 
-        # MESSAGE CATEGORY
-
+        # Message Category
         category = detect_category(analysis_message)
 
-        # SAVE SMS TO HISTORY
-
+        # Save SMS History
         st.session_state.sms_history.append({
-            "Date & Time": datetime.now().strftime(
-                "%d-%m-%Y %I:%M %p"
-            ),
+            "Date & Time": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
             "Message": message,
             "Prediction": "SPAM" if prediction == 1 else "NORMAL",
             "Risk Score": f"{risk_score}/100",
@@ -532,8 +538,7 @@ if st.button("Analyze Message"):
             "Category": category
         })
 
-        # ANALYTICS COUNTERS
-
+        # Analytics Counters
         st.session_state.total += 1
 
         if prediction == 1:
@@ -541,8 +546,7 @@ if st.button("Analyze Message"):
         else:
             st.session_state.ham += 1
 
-        # SPAM DETECTION RESULT
-
+        # Spam Detection Result
         st.divider()
         st.subheader("🔍 Spam Detection Result")
 
@@ -553,21 +557,14 @@ if st.button("Analyze Message"):
             st.success("✅ NORMAL MESSAGE")
             st.write("No spam detected by the model.")
 
-        # FEATURE 1: RISK SCORE
-
+        # Scam Risk Score
         st.divider()
         st.subheader("⚠️ Scam Risk Score")
 
-        st.metric(
-            "Risk Score",
-            f"{risk_score}/100",
-            risk_level
-        )
-
+        st.metric("Risk Score", f"{risk_score}/100", risk_level)
         st.progress(risk_score / 100)
 
-        # MESSAGE EXPLANATION
-
+        # Message Explanation
         st.divider()
         st.subheader("🔍 Message Explanation")
 
@@ -577,38 +574,27 @@ if st.button("Analyze Message"):
             st.write("Suspicious words found:")
             st.write(", ".join(reasons))
         else:
-            st.write(
-                "No words from our basic suspicious-word list were found."
-            )
+            st.write("No words from our basic suspicious-word list were found.")
 
-        # LINK SECURITY
-
+        # Link Security
         st.subheader("🔗 Link Security Check")
 
         links = detect_links(message)
 
         if links:
-            st.warning(
-                "This message contains links. "
-                "Be careful before opening them."
-            )
-
+            st.warning("This message contains links. Be careful before opening them.")
             for link in links:
                 st.code(link)
         else:
             st.success("No links detected.")
 
-        # MESSAGE CATEGORY
-
+        # Message Category
         st.divider()
         st.subheader("📂 Message Category")
         st.info(category)
 
-        # FEATURE 3: FAKE BANK ALERT
-
-        bank_alert, bank_title, bank_advice = (
-            detect_fake_bank_alert(risk_text)
-        )
+        # Fake Bank Alert
+        bank_alert, bank_title, bank_advice = detect_fake_bank_alert(risk_text)
 
         st.divider()
         st.subheader("🏦 Fake Bank Alert Detection")
@@ -620,8 +606,7 @@ if st.button("Analyze Message"):
             st.success("✅ " + bank_title)
             st.info(bank_advice)
 
-        # FEATURE 2: AI SAFETY ADVISOR
-
+        # Safety Advisor
         advisor_status, advisor_reasons, advisor_advice = (
             generate_safety_advice(
                 risk_text,
@@ -633,10 +618,7 @@ if st.button("Analyze Message"):
         st.divider()
         st.subheader("🛡️ AI Safety Advisor")
 
-        st.write(
-            f"Risk Assessment: **{advisor_status}**"
-        )
-
+        st.write(f"Risk Assessment: **{advisor_status}**")
         st.markdown("**Why is this message suspicious?**")
 
         for reason in advisor_reasons:
@@ -679,10 +661,7 @@ st.metric("Spam Percentage", f"{spam_rate:.2f}%")
 st.divider()
 st.header("📂 Bulk SMS Scanner")
 
-st.write(
-    "Upload a CSV file containing SMS messages "
-    "to scan multiple messages together."
-)
+st.write("Upload a CSV file containing SMS messages to scan multiple messages.")
 
 uploaded_file = st.file_uploader(
     "Upload SMS CSV file",
@@ -691,22 +670,17 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file is not None:
-
     try:
         bulk_df = pd.read_csv(uploaded_file)
 
         if "message" not in bulk_df.columns:
-            st.error(
-                "CSV must contain a column named 'message'."
-            )
+            st.error("CSV must contain a column named 'message'.")
 
         elif bulk_df.empty:
             st.warning("The uploaded CSV is empty.")
 
         else:
-            bulk_df["message"] = (
-                bulk_df["message"].fillna("").astype(str)
-            )
+            bulk_df["message"] = bulk_df["message"].fillna("").astype(str)
 
             bulk_df["Prediction"] = [
                 "SPAM" if p == 1 else "NORMAL"
@@ -717,27 +691,17 @@ if uploaded_file is not None:
                 )
             ]
 
-            spam_count = (
-                bulk_df["Prediction"] == "SPAM"
-            ).sum()
-
-            normal_count = (
-                bulk_df["Prediction"] == "NORMAL"
-            ).sum()
+            spam_count = (bulk_df["Prediction"] == "SPAM").sum()
+            normal_count = (bulk_df["Prediction"] == "NORMAL").sum()
 
             st.success("Bulk scanning completed!")
 
             col1, col2 = st.columns(2)
-
             col1.metric("Spam Messages", int(spam_count))
             col2.metric("Normal Messages", int(normal_count))
 
             st.subheader("📊 Scan Results")
-
-            st.dataframe(
-                bulk_df,
-                use_container_width=True
-            )
+            st.dataframe(bulk_df, use_container_width=True)
 
             csv_data = bulk_df.to_csv(index=False)
 
@@ -767,7 +731,6 @@ st.write(
 
 @st.cache_data(show_spinner=False)
 def load_sms_dataset():
-
     url = (
         "https://archive.ics.uci.edu/static/"
         "public/228/sms+spam+collection.zip"
@@ -777,7 +740,6 @@ def load_sms_dataset():
         zip_data = response.read()
 
     with zipfile.ZipFile(io.BytesIO(zip_data)) as archive:
-
         filename = next(
             name for name in archive.namelist()
             if name.endswith("SMSSpamCollection")
@@ -798,7 +760,6 @@ def load_sms_dataset():
 
 @st.cache_data(show_spinner=False)
 def compare_models(df):
-
     from sklearn.model_selection import train_test_split
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.naive_bayes import MultinomialNB
@@ -833,37 +794,23 @@ def compare_models(df):
     results = []
 
     for name, current_model in models.items():
-
         current_model.fit(X_train_tfidf, y_train)
-
         predictions = current_model.predict(X_test_tfidf)
 
         results.append({
             "Model": name,
-
-            "Accuracy": round(
-                accuracy_score(y_test, predictions) * 100, 2
-            ),
-
+            "Accuracy": round(accuracy_score(y_test, predictions) * 100, 2),
             "Precision": round(
-                precision_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
-                ) * 100, 2
+                precision_score(y_test, predictions, pos_label="spam",
+                                zero_division=0) * 100, 2
             ),
-
             "Recall": round(
-                recall_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
-                ) * 100, 2
+                recall_score(y_test, predictions, pos_label="spam",
+                             zero_division=0) * 100, 2
             ),
-
             "F1-score": round(
-                f1_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
-                ) * 100, 2
+                f1_score(y_test, predictions, pos_label="spam",
+                         zero_division=0) * 100, 2
             )
         })
 
@@ -871,35 +818,24 @@ def compare_models(df):
 
 
 if st.button("🚀 Compare ML Models"):
-
     try:
-        with st.spinner(
-            "Downloading dataset and training models..."
-        ):
+        with st.spinner("Downloading dataset and training models..."):
             comparison_data = load_sms_dataset()
             results = compare_models(comparison_data)
 
         st.success("Model comparison completed!")
 
         st.subheader("📊 Model Performance")
-
-        st.dataframe(
-            results,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(results, use_container_width=True, hide_index=True)
 
         st.subheader("📈 Performance Chart")
-
         st.bar_chart(
             results.set_index("Model")[
                 ["Accuracy", "Precision", "Recall", "F1-score"]
             ]
         )
 
-        best_model = results.loc[
-            results["F1-score"].idxmax()
-        ]
+        best_model = results.loc[results["F1-score"].idxmax()]
 
         st.success(
             f"Best model by spam F1-score: {best_model['Model']}"
@@ -915,15 +851,13 @@ if st.button("🚀 Compare ML Models"):
 
 
 # ==========================================
-# FEATURE 4: QR CODE SCAM DETECTION
+# QR CODE SCAM DETECTION
 # ==========================================
 
 st.divider()
 st.header("📷 QR Code Scam Detection")
 
-st.write(
-    "Upload a QR code image to extract and inspect its content."
-)
+st.write("Upload a QR code image to extract and inspect its content.")
 
 uploaded_qr = st.file_uploader(
     "Upload QR Code Image",
@@ -932,22 +866,18 @@ uploaded_qr = st.file_uploader(
 )
 
 if uploaded_qr is not None:
-
     if st.button("Scan QR Code"):
-
         try:
             qr_result = scan_qr_code(uploaded_qr)
 
             if qr_result:
-
                 st.success("QR Code scanned successfully!")
-
                 st.subheader("Extracted QR Content")
                 st.code(qr_result)
 
                 if detect_links(qr_result):
                     st.warning(
-                        "⚠️ This QR code contains a link. "
+                        "This QR code contains a link. "
                         "Do not open it unless you trust the source."
                     )
                 else:
@@ -955,32 +885,24 @@ if uploaded_qr is not None:
                         "No web link detected. Still verify the content "
                         "before taking action."
                     )
-
             else:
-                st.error(
-                    "No QR code detected. Please upload a clear QR image."
-                )
+                st.error("No QR code detected. Please upload a clear QR image.")
 
         except Exception as e:
             st.error(f"QR scanning failed: {e}")
 
 
 # ==========================================
-# FEATURE 5: SMS HISTORY DASHBOARD
+# SMS HISTORY DASHBOARD
 # ==========================================
 
 st.divider()
 st.header("📜 SMS History Dashboard")
 
 if st.session_state.sms_history:
+    history_df = pd.DataFrame(st.session_state.sms_history)
 
-    history_df = pd.DataFrame(
-        st.session_state.sms_history
-    )
-
-    st.write(
-        f"Total Analyzed Messages: {len(history_df)}"
-    )
+    st.write(f"Total Analyzed Messages: {len(history_df)}")
 
     st.dataframe(
         history_df,
@@ -994,22 +916,17 @@ if st.session_state.sms_history:
         st.rerun()
 
 else:
-    st.info(
-        "No SMS history available yet. Analyze a message first."
-    )
+    st.info("No SMS history available yet. Analyze a message first.")
 
 
 # ==========================================
-# FOOTER
+# SENDER INTELLIGENCE SYSTEM
 # ==========================================
 
 st.divider()
 st.header("🔍 Sender Intelligence System")
 
-st.write(
-    "Enter the sender ID or phone number "
-    "to check for suspicious patterns."
-)
+st.write("Enter the sender ID or phone number to check suspicious patterns.")
 
 sender_input = st.text_input(
     "Enter Sender ID / Phone Number",
@@ -1019,9 +936,7 @@ sender_input = st.text_input(
 
 if st.button("Analyze Sender"):
     if sender_input.strip():
-        sender_score, sender_level, sender_reasons = analyze_sender(
-            sender_input
-        )
+        sender_score, sender_level, sender_reasons = analyze_sender(sender_input)
 
         st.subheader("Sender Analysis Result")
         st.metric("Sender Risk Score", f"{sender_score}/100")
@@ -1034,6 +949,7 @@ if st.button("Analyze Sender"):
             st.success(sender_level)
 
         st.write("**Analysis Details:**")
+
         for reason in sender_reasons:
             st.write("•", reason)
 
@@ -1044,4 +960,64 @@ if st.button("Analyze Sender"):
     else:
         st.warning("Please enter a sender ID or phone number.")
 
+
+# ==========================================
+# FEATURE 7: PHISHING URL ANALYZER
+# ==========================================
+
+st.divider()
+st.header("🌐 Phishing URL Analyzer")
+
+st.write(
+    "Check URLs for suspicious patterns before opening them."
+)
+
+url_input = st.text_input(
+    "Enter URL to analyze",
+    placeholder="Example: https://example.com",
+    key="url_input"
+)
+
+if st.button("Analyze URL"):
+    if url_input.strip():
+        url_score, url_level, url_reasons = analyze_phishing_url(url_input)
+
+        if url_level == "Invalid URL":
+            st.error(url_level)
+        else:
+            st.subheader("URL Analysis Result")
+
+            st.metric(
+                "URL Risk Score",
+                f"{url_score}/100"
+            )
+
+            st.progress(url_score / 100)
+
+            if url_level == "High Risk":
+                st.error(url_level)
+            elif url_level == "Medium Risk":
+                st.warning(url_level)
+            else:
+                st.success(url_level)
+
+            st.write("**Analysis Details:**")
+
+            for reason in url_reasons:
+                st.write("⚠️", reason)
+
+            st.info(
+                "This is a pattern-based check, not a live website "
+                "or malware reputation check. A low score does not "
+                "guarantee that a URL is safe. Do not open suspicious links."
+            )
+    else:
+        st.warning("Please enter a URL.")
+
+
+# ==========================================
+# FOOTER
+# ==========================================
+
+st.divider()
 st.caption("SmartSMS | Project By Aman and Dushant")
