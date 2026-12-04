@@ -10,6 +10,7 @@ import zipfile
 import urllib.request
 import pandas as pd
 
+from reportlab.lib.pagesizes import A4
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import urlparse
