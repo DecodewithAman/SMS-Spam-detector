@@ -311,6 +311,10 @@ if "spam" not in st.session_state:
 if "ham" not in st.session_state:
     st.session_state.ham = 0
 
+if "sms_history" not in st.session_state:
+    st.session_state.sms_history = []
+
+
 
 # ==========================================
 # WEBSITE DESIGN
