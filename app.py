@@ -4,8 +4,8 @@ import joblib
 import re
 
 # Load saved model
-model = joblib.load("Models/spam_model.pkl")
-tfidf = joblib.load("Models/tfidf_vectorizer.pkl")
+model = joblib.load("model/spam_model.pkl")
+tfidf = joblib.load("model/tfidf_vectorizer.pkl")
 # Clean SMS
 def clean_text(text):
     text = text.lower()
