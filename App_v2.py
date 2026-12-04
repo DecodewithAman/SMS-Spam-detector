@@ -220,7 +220,7 @@ prediction = model.predict(features)[0]
         # Scam category
         st.subheader("📂 Message Category")
 
-        category = detect_category(message)
+        category = detect_category(analysis_message)
 
         st.info(category)
 
