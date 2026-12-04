@@ -102,6 +102,50 @@ def detect_category(message):
 
     else:
         return "⚠️ Other / Unclassified Message"
+        
+# ==========================================
+# FEATURE 3: FAKE BANK ALERT DETECTION
+# ==========================================
+
+def detect_fake_bank_alert(message):
+    msg = message.lower()
+
+    bank_keywords = [
+        "bank", "sbi", "hdfc", "icici",
+        "axis bank", "kotak", "pnb",
+        "account", "debit card", "credit card"
+    ]
+
+    scam_keywords = [
+        "account blocked", "account suspended",
+        "update kyc", "kyc expired",
+        "verify your account", "otp",
+        "click here", "immediately",
+        "urgent", "link", "transaction failed"
+    ]
+
+    has_bank_keyword = any(
+        word in msg for word in bank_keywords
+    )
+
+    has_scam_keyword = any(
+        word in msg for word in scam_keywords
+    )
+
+    if has_bank_keyword and has_scam_keyword:
+        return (
+            True,
+            "Possible Fake Bank Alert",
+            "Do not click links or share OTPs. "
+            "Verify directly through your bank's official app or website."
+        )
+
+    return (
+        False,
+        "No obvious fake bank alert detected",
+        "Always verify unexpected banking messages independently."
+    )
+
 
 
 # ==========================================
