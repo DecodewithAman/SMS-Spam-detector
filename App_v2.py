@@ -2,6 +2,9 @@
 import streamlit as st
 import joblib
 import re
+import csv
+import io
+import pandas as pd
 from pathlib import Path
 
 # Load trained models
@@ -209,5 +212,78 @@ st.metric("Spam Percentage", f"{spam_rate:.2f}%")
 
 
 st.divider()
+
+# BULK SMS SCANNER
+st.divider()
+st.header("📂 Bulk SMS Scanner")
+
+st.write(
+    "Upload a CSV file containing SMS messages "
+    "to scan multiple messages together."
+)
+
+uploaded_file = st.file_uploader(
+    "Upload SMS CSV file",
+    type=["csv"],
+    key="bulk_sms_file"
+)
+
+if uploaded_file is not None:
+
+    try:
+        bulk_df = pd.read_csv(uploaded_file)
+
+        if "message" not in bulk_df.columns:
+            st.error(
+                "CSV must contain a column named 'message'."
+            )
+
+        elif bulk_df.empty:
+            st.warning("The uploaded CSV is empty.")
+
+        else:
+            bulk_df["message"] = (
+                bulk_df["message"].fillna("").astype(str)
+            )
+
+            bulk_df["Prediction"] = [
+                "SPAM" if p == 1 else "NORMAL"
+                for p in model.predict(
+                    tfidf.transform(
+                        bulk_df["message"].apply(clean_text)
+                    )
+                )
+            ]
+
+            spam_count = (
+                bulk_df["Prediction"] == "SPAM"
+            ).sum()
+
+            normal_count = (
+                bulk_df["Prediction"] == "NORMAL"
+            ).sum()
+
+            st.success("Bulk scanning completed!")
+
+            col1, col2 = st.columns(2)
+
+            col1.metric("Spam Messages", int(spam_count))
+            col2.metric("Normal Messages", int(normal_count))
+
+            st.subheader("📊 Scan Results")
+            st.dataframe(bulk_df, use_container_width=True)
+
+            csv_data = bulk_df.to_csv(index=False)
+
+            st.download_button(
+                label="⬇️ Download Scan Report",
+                data=csv_data,
+                file_name="SmartSMS_Bulk_Report.csv",
+                mime="text/csv"
+            )
+
+    except Exception as e:
+        st.error(f"Unable to process CSV: {e}")
+
 st.caption("SmartSMS | Data Science Project")
 
