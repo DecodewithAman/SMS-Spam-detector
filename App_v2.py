@@ -1,5 +1,6 @@
 
 import streamlit as st
+from deep_translator import GoogleTranslator
 import joblib
 import re
 import csv
