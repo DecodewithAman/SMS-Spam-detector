@@ -6,6 +6,8 @@ import csv
 import io
 import pandas as pd
 from pathlib import Path
+import zipfile
+import urllib.request
 
 # Load trained models
 BASE_DIR = Path(__file__).parent
@@ -284,6 +286,157 @@ if uploaded_file is not None:
 
     except Exception as e:
         st.error(f"Unable to process CSV: {e}")
+
+# MACHINE LEARNING MODEL COMPARISON
+
+st.divider()
+st.header("🤖 ML Model Comparison")
+
+st.write(
+    "Compare three machine learning algorithms "
+    "using the SMS Spam Collection dataset."
+)
+
+@st.cache_data(show_spinner=False)
+def load_sms_dataset():
+
+    url = (
+        "https://archive.ics.uci.edu/static/"
+        "public/228/sms+spam+collection.zip"
+    )
+
+    with urllib.request.urlopen(url, timeout=60) as response:
+        zip_data = response.read()
+
+    with zipfile.ZipFile(io.BytesIO(zip_data)) as archive:
+        filename = next(
+            name for name in archive.namelist()
+            if name.endswith("SMSSpamCollection")
+        )
+
+        dataset = archive.read(filename)
+
+    df = pd.read_csv(
+        io.BytesIO(dataset),
+        sep="\t",
+        header=None,
+        names=["label", "message"],
+        encoding="latin-1"
+    )
+
+    return df
+
+
+@st.cache_data(show_spinner=False)
+def compare_models(df):
+
+    from sklearn.model_selection import train_test_split
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.naive_bayes import MultinomialNB
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.svm import LinearSVC
+    from sklearn.metrics import (
+        accuracy_score,
+        precision_score,
+        recall_score,
+        f1_score
+    )
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        df["message"],
+        df["label"],
+        test_size=0.2,
+        random_state=42,
+        stratify=df["label"]
+    )
+
+    vectorizer = TfidfVectorizer(max_features=5000)
+
+    X_train_tfidf = vectorizer.fit_transform(X_train)
+    X_test_tfidf = vectorizer.transform(X_test)
+
+    models = {
+        "Naive Bayes": MultinomialNB(),
+        "Logistic Regression": LogisticRegression(max_iter=1000),
+        "Linear SVM": LinearSVC()
+    }
+
+    results = []
+
+    for name, model in models.items():
+
+        model.fit(X_train_tfidf, y_train)
+        predictions = model.predict(X_test_tfidf)
+
+        results.append({
+            "Model": name,
+            "Accuracy": round(
+                accuracy_score(y_test, predictions) * 100, 2
+            ),
+            "Precision": round(
+                precision_score(
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
+            ),
+            "Recall": round(
+                recall_score(
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
+            ),
+            "F1-score": round(
+                f1_score(
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
+            )
+        })
+
+    return pd.DataFrame(results)
+
+
+if st.button("🚀 Compare ML Models"):
+
+    try:
+        with st.spinner("Downloading dataset and training models..."):
+
+            comparison_data = load_sms_dataset()
+            results = compare_models(comparison_data)
+
+        st.success("Model comparison completed!")
+
+        st.subheader("📊 Model Performance")
+        st.dataframe(
+            results,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("📈 Performance Chart")
+
+        st.bar_chart(
+            results.set_index("Model")[
+                ["Accuracy", "Precision", "Recall", "F1-score"]
+            ]
+        )
+
+        best_model = results.loc[
+            results["F1-score"].idxmax()
+        ]
+
+        st.success(
+            f"Best model by spam F1-score: "
+            f"{best_model['Model']}"
+        )
+
+        st.caption(
+            "Dataset: UCI SMS Spam Collection. "
+            "All models use the same stratified train/test split."
+        )
+
+    except Exception as e:
+        st.error(f"Model comparison failed: {e}")
 
 st.caption("SmartSMS | Data Science Project")
 
