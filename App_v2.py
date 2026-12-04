@@ -535,6 +535,34 @@ st.set_page_config(
 # SMARTSMS DARK BLUE CYBERSECURITY THEME
 # ==========================================
 
+/* Glassmorphism cards */
+[data-testid="stMetric"],
+[data-testid="stExpander"],
+[data-testid="stAlert"],
+[data-testid="stFileUploader"],
+[data-testid="stDataFrame"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(18, 48, 78, 0.55) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(75, 190, 255, 0.25) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 20px rgba(0, 150, 255, 0.08);
+}
+
+/* Glowing section separators */
+hr {
+    border-color: rgba(70, 180, 255, 0.35) !important;
+    box-shadow: 0 0 8px rgba(0, 170, 255, 0.15);
+}
+
+/* Smooth transitions */
+[data-testid="stMetric"],
+[data-testid="stExpander"],
+[data-testid="stAlert"] {
+    transition: all 0.3s ease;
+}
+
 st.markdown("""
 <style>
 
