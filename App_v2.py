@@ -154,15 +154,30 @@ def detect_fake_bank_alert(message):
         "No obvious fake bank alert detected",
         "Always verify unexpected banking messages independently."
     )
-    def scan_qr_code(uploaded_file):
+
+
+# ==========================================
+# FEATURE 4: QR CODE SCANNER
+# ==========================================
+
+def scan_qr_code(uploaded_file):
     file_bytes = uploaded_file.getvalue()
-    image_array = np.frombuffer(file_bytes, dtype=np.uint8)
-    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
+    image_array = np.frombuffer(
+        file_bytes,
+        dtype=np.uint8
+    )
+
+    image = cv2.imdecode(
+        image_array,
+        cv2.IMREAD_COLOR
+    )
 
     if image is None:
         return None
 
     detector = cv2.QRCodeDetector()
+
     decoded_text, points, _ = detector.detectAndDecode(image)
 
     if decoded_text:
@@ -389,9 +404,7 @@ if st.button("Analyze Message"):
 
         category = detect_category(analysis_message)
 
-        # ======================================
         # ANALYTICS COUNTERS
-        # ======================================
 
         st.session_state.total += 1
 
@@ -400,34 +413,21 @@ if st.button("Analyze Message"):
         else:
             st.session_state.ham += 1
 
-        # ======================================
         # SPAM DETECTION RESULT
-        # ======================================
 
         st.divider()
-
         st.subheader("🔍 Spam Detection Result")
 
         if prediction == 1:
             st.error("🚨 SPAM MESSAGE DETECTED")
-
-            st.write(
-                "This message may contain suspicious content."
-            )
-
+            st.write("This message may contain suspicious content.")
         else:
             st.success("✅ NORMAL MESSAGE")
+            st.write("No spam detected by the model.")
 
-            st.write(
-                "No spam detected by the model."
-            )
-
-        # ======================================
-        # FEATURE 1: RISK SCORE DISPLAY
-        # ======================================
+        # FEATURE 1: RISK SCORE
 
         st.divider()
-
         st.subheader("⚠️ Scam Risk Score")
 
         st.metric(
@@ -438,12 +438,9 @@ if st.button("Analyze Message"):
 
         st.progress(risk_score / 100)
 
-        # ======================================
         # MESSAGE EXPLANATION
-        # ======================================
 
         st.divider()
-
         st.subheader("🔍 Message Explanation")
 
         reasons = explain_message(analysis_message)
@@ -451,15 +448,12 @@ if st.button("Analyze Message"):
         if reasons:
             st.write("Suspicious words found:")
             st.write(", ".join(reasons))
-
         else:
             st.write(
                 "No words from our basic suspicious-word list were found."
             )
 
-        # ======================================
         # LINK SECURITY
-        # ======================================
 
         st.subheader("🔗 Link Security Check")
 
@@ -473,43 +467,32 @@ if st.button("Analyze Message"):
 
             for link in links:
                 st.code(link)
-
         else:
             st.success("No links detected.")
 
-        # ======================================
         # MESSAGE CATEGORY
-        # ======================================
 
         st.divider()
-
         st.subheader("📂 Message Category")
-
         st.info(category)
 
-        # ======================================
-        # FEATURE 3: FAKE BANK ALERT DETECTION
-        # ======================================
+        # FEATURE 3: FAKE BANK ALERT
 
         bank_alert, bank_title, bank_advice = (
             detect_fake_bank_alert(risk_text)
         )
 
         st.divider()
-
         st.subheader("🏦 Fake Bank Alert Detection")
 
         if bank_alert:
             st.error("🚨 " + bank_title)
             st.warning(bank_advice)
-
         else:
             st.success("✅ " + bank_title)
             st.info(bank_advice)
 
-        # ======================================
         # FEATURE 2: AI SAFETY ADVISOR
-        # ======================================
 
         advisor_status, advisor_reasons, advisor_advice = (
             generate_safety_advice(
@@ -520,7 +503,6 @@ if st.button("Analyze Message"):
         )
 
         st.divider()
-
         st.subheader("🛡️ AI Safety Advisor")
 
         st.write(
@@ -543,37 +525,23 @@ if st.button("Analyze Message"):
 # ==========================================
 
 st.divider()
-
 st.header("📊 Analytics Dashboard")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.metric(
-        "Total Messages",
-        st.session_state.total
-    )
-
-    st.metric(
-        "Spam Detected",
-        st.session_state.spam
-    )
+    st.metric("Total Messages", st.session_state.total)
+    st.metric("Spam Detected", st.session_state.spam)
 
 with col2:
-    st.metric(
-        "Normal Messages",
-        st.session_state.ham
-    )
+    st.metric("Normal Messages", st.session_state.ham)
 
 spam_rate = (
     st.session_state.spam / st.session_state.total * 100
     if st.session_state.total > 0 else 0
 )
 
-st.metric(
-    "Spam Percentage",
-    f"{spam_rate:.2f}%"
-)
+st.metric("Spam Percentage", f"{spam_rate:.2f}%")
 
 
 # ==========================================
@@ -581,7 +549,6 @@ st.metric(
 # ==========================================
 
 st.divider()
-
 st.header("📂 Bulk SMS Scanner")
 
 st.write(
@@ -601,17 +568,14 @@ if uploaded_file is not None:
         bulk_df = pd.read_csv(uploaded_file)
 
         if "message" not in bulk_df.columns:
-
             st.error(
                 "CSV must contain a column named 'message'."
             )
 
         elif bulk_df.empty:
-
             st.warning("The uploaded CSV is empty.")
 
         else:
-
             bulk_df["message"] = (
                 bulk_df["message"].fillna("").astype(str)
             )
@@ -637,15 +601,8 @@ if uploaded_file is not None:
 
             col1, col2 = st.columns(2)
 
-            col1.metric(
-                "Spam Messages",
-                int(spam_count)
-            )
-
-            col2.metric(
-                "Normal Messages",
-                int(normal_count)
-            )
+            col1.metric("Spam Messages", int(spam_count))
+            col2.metric("Normal Messages", int(normal_count))
 
             st.subheader("📊 Scan Results")
 
@@ -672,7 +629,6 @@ if uploaded_file is not None:
 # ==========================================
 
 st.divider()
-
 st.header("🤖 ML Model Comparison")
 
 st.write(
@@ -716,15 +672,10 @@ def load_sms_dataset():
 def compare_models(df):
 
     from sklearn.model_selection import train_test_split
-
     from sklearn.feature_extraction.text import TfidfVectorizer
-
     from sklearn.naive_bayes import MultinomialNB
-
     from sklearn.linear_model import LogisticRegression
-
     from sklearn.svm import LinearSVC
-
     from sklearn.metrics import (
         accuracy_score,
         precision_score,
@@ -743,16 +694,11 @@ def compare_models(df):
     vectorizer = TfidfVectorizer(max_features=5000)
 
     X_train_tfidf = vectorizer.fit_transform(X_train)
-
     X_test_tfidf = vectorizer.transform(X_test)
 
     models = {
         "Naive Bayes": MultinomialNB(),
-
-        "Logistic Regression": LogisticRegression(
-            max_iter=1000
-        ),
-
+        "Logistic Regression": LogisticRegression(max_iter=1000),
         "Linear SVM": LinearSVC()
     }
 
@@ -760,57 +706,37 @@ def compare_models(df):
 
     for name, current_model in models.items():
 
-        current_model.fit(
-            X_train_tfidf,
-            y_train
-        )
+        current_model.fit(X_train_tfidf, y_train)
 
-        predictions = current_model.predict(
-            X_test_tfidf
-        )
+        predictions = current_model.predict(X_test_tfidf)
 
         results.append({
-
             "Model": name,
 
             "Accuracy": round(
-                accuracy_score(
-                    y_test,
-                    predictions
-                ) * 100,
-                2
+                accuracy_score(y_test, predictions) * 100, 2
             ),
 
             "Precision": round(
                 precision_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
-                ) * 100,
-                2
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
             ),
 
             "Recall": round(
                 recall_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
-                ) * 100,
-                2
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
             ),
 
             "F1-score": round(
                 f1_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
-                ) * 100,
-                2
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
+                ) * 100, 2
             )
-
         })
 
     return pd.DataFrame(results)
@@ -819,16 +745,11 @@ def compare_models(df):
 if st.button("🚀 Compare ML Models"):
 
     try:
-
         with st.spinner(
             "Downloading dataset and training models..."
         ):
-
             comparison_data = load_sms_dataset()
-
-            results = compare_models(
-                comparison_data
-            )
+            results = compare_models(comparison_data)
 
         st.success("Model comparison completed!")
 
@@ -844,12 +765,7 @@ if st.button("🚀 Compare ML Models"):
 
         st.bar_chart(
             results.set_index("Model")[
-                [
-                    "Accuracy",
-                    "Precision",
-                    "Recall",
-                    "F1-score"
-                ]
+                ["Accuracy", "Precision", "Recall", "F1-score"]
             ]
         )
 
@@ -858,8 +774,7 @@ if st.button("🚀 Compare ML Models"):
         ]
 
         st.success(
-            f"Best model by spam F1-score: "
-            f"{best_model['Model']}"
+            f"Best model by spam F1-score: {best_model['Model']}"
         )
 
         st.caption(
@@ -868,20 +783,19 @@ if st.button("🚀 Compare ML Models"):
         )
 
     except Exception as e:
-
-        st.error(
-            f"Model comparison failed: {e}"
-        )
+        st.error(f"Model comparison failed: {e}")
 
 
 # ==========================================
-# FOOTER
+# FEATURE 4: QR CODE SCAM DETECTION
 # ==========================================
-# QR Code Scam Detection
+
 st.divider()
 st.header("📷 QR Code Scam Detection")
 
-st.write("Upload a QR code image to extract and inspect its content.")
+st.write(
+    "Upload a QR code image to extract and inspect its content."
+)
 
 uploaded_qr = st.file_uploader(
     "Upload QR Code Image",
@@ -890,26 +804,36 @@ uploaded_qr = st.file_uploader(
 )
 
 if uploaded_qr is not None:
+
     if st.button("Scan QR Code"):
-        qr_result = scan_qr_code(uploaded_qr)
 
-        if qr_result:
-            st.success("QR Code scanned successfully!")
+        try:
+            qr_result = scan_qr_code(uploaded_qr)
 
-            st.subheader("Extracted QR Content")
-            st.code(qr_result)
+            if qr_result:
 
-            if detect_links(qr_result):
-                st.warning(
-                    "⚠️ This QR code contains a link. "
-                    "Do not open it unless you trust the source."
-                )
+                st.success("QR Code scanned successfully!")
+
+                st.subheader("Extracted QR Content")
+                st.code(qr_result)
+
+                if detect_links(qr_result):
+                    st.warning(
+                        "⚠️ This QR code contains a link. "
+                        "Do not open it unless you trust the source."
+                    )
+                else:
+                    st.info(
+                        "No web link detected. Still verify the content "
+                        "before taking action."
+                    )
+
             else:
-                st.info(
-                    "No web link detected. Still verify the content "
-                    "before taking action."
+                st.error(
+                    "No QR code detected. Please upload a clear QR image."
                 )
 
-        else:
-            st.error("No QR code detected. Please upload a clear QR image.")
+        except Exception as e:
+            st.error(f"QR scanning failed: {e}")
+
 st.caption("SmartSMS | Project By Aman and Dushant")
