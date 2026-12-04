@@ -197,6 +197,25 @@ if st.button("Analyze Message"):
         else:
             st.success("✅ Very Low Risk.")
 
+        
+        # Scam Risk Score Display
+        st.divider()
+        st.subheader("🛡️ Scam Risk Score")
+
+        st.metric("Risk Score", f"{risk_score}%")
+        st.progress(risk_score / 100)
+
+        st.write("Risk Level:", risk_level)
+
+        if risk_score >= 70:
+            st.error("🚨 High Risk! Be very careful.")
+        elif risk_score >= 40:
+            st.warning("⚠️ Medium Risk! Check this message carefully.")
+        elif risk_score >= 20:
+            st.info("🔎 Low Risk. Stay alert.")
+        else:
+            st.success("✅ Very Low Risk.")
+
         # Prediction result
         if prediction == 1:
             st.error("🚨 SPAM MESSAGE DETECTED")
@@ -204,6 +223,14 @@ if st.button("Analyze Message"):
         else:
             st.success("✅ NORMAL MESSAGE")
             st.write("No spam detected by the model.")
+
+        # Update analytics
+        st.session_state.total += 1
+
+        if prediction == 1:
+            st.session_state.spam += 1
+        else:
+            st.session_state.ham += 1
 
         # Update analytics
         st.session_state.total += 1
