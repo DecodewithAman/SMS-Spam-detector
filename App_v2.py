@@ -931,4 +931,45 @@ else:
 # FOOTER
 # ==========================================
 
+st.divider()
+st.header("🔍 Sender Intelligence System")
+
+st.write(
+    "Enter the sender ID or phone number "
+    "to check for suspicious patterns."
+)
+
+sender_input = st.text_input(
+    "Enter Sender ID / Phone Number",
+    placeholder="Example: +919876543210",
+    key="sender_input"
+)
+
+if st.button("Analyze Sender"):
+    if sender_input.strip():
+        sender_score, sender_level, sender_reasons = analyze_sender(
+            sender_input
+        )
+
+        st.subheader("Sender Analysis Result")
+        st.metric("Sender Risk Score", f"{sender_score}/100")
+
+        if sender_level == "High Risk":
+            st.error(sender_level)
+        elif sender_level == "Medium Risk":
+            st.warning(sender_level)
+        else:
+            st.success(sender_level)
+
+        st.write("**Analysis Details:**")
+        for reason in sender_reasons:
+            st.write("•", reason)
+
+        st.info(
+            "This analysis checks sender patterns only. "
+            "It cannot verify the sender's real identity."
+        )
+    else:
+        st.warning("Please enter a sender ID or phone number.")
+
 st.caption("SmartSMS | Project By Aman and Dushant")
