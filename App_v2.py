@@ -151,6 +151,76 @@ def analyze_sender(sender):
         reasons.append("No obvious suspicious sender pattern detected.")
 
     return score, level, reasons
+    
+def analyze_phishing_url(url):
+    score = 0
+    reasons = []
+
+    try:
+        parsed = urlparse(url.strip())
+        domain = parsed.hostname
+
+        if not parsed.scheme or not domain:
+            return 0, "Invalid URL", ["Please enter a valid URL."]
+
+        if parsed.scheme.lower() != "https":
+            score += 15
+            reasons.append("URL does not use HTTPS.")
+
+        if domain.lower().startswith("www."):
+            domain = domain[4:]
+
+        try:
+            ipaddress.ip_address(domain)
+            score += 30
+            reasons.append("URL uses an IP address instead of a domain name.")
+        except ValueError:
+            pass
+
+        suspicious_words = [
+            "login", "verify", "update", "secure",
+            "account", "banking", "password",
+            "claim", "free", "winner"
+        ]
+
+        if any(word in url.lower() for word in suspicious_words):
+            score += 20
+            reasons.append("URL contains suspicious keywords.")
+
+        if len(url) > 100:
+            score += 15
+            reasons.append("URL is unusually long.")
+
+        if "@" in parsed.netloc:
+            score += 30
+            reasons.append("URL contains an unusual @ symbol.")
+
+        shortened_domains = [
+            "bit.ly", "tinyurl.com", "t.co",
+            "is.gd", "cutt.ly", "shorturl.at"
+        ]
+
+        if domain.lower() in shortened_domains:
+            score += 25
+            reasons.append("URL uses a shortened link.")
+
+        score = min(score, 100)
+
+        if score >= 60:
+            level = "High Risk"
+        elif score >= 30:
+            level = "Medium Risk"
+        else:
+            level = "Low Risk"
+
+        if not reasons:
+            reasons.append("No obvious suspicious URL patterns detected.")
+
+        return score, level, reasons
+
+    except Exception:
+        return 0, "Invalid URL", ["Unable to analyze this URL."]
+
 
 def detect_fake_bank_alert(message):
     msg = message.lower()
