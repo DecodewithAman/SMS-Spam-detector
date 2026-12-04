@@ -877,5 +877,39 @@ if st.button("🚀 Compare ML Models"):
 # ==========================================
 # FOOTER
 # ==========================================
+# QR Code Scam Detection
+st.divider()
+st.header("📷 QR Code Scam Detection")
 
+st.write("Upload a QR code image to extract and inspect its content.")
+
+uploaded_qr = st.file_uploader(
+    "Upload QR Code Image",
+    type=["png", "jpg", "jpeg"],
+    key="qr_upload"
+)
+
+if uploaded_qr is not None:
+    if st.button("Scan QR Code"):
+        qr_result = scan_qr_code(uploaded_qr)
+
+        if qr_result:
+            st.success("QR Code scanned successfully!")
+
+            st.subheader("Extracted QR Content")
+            st.code(qr_result)
+
+            if detect_links(qr_result):
+                st.warning(
+                    "⚠️ This QR code contains a link. "
+                    "Do not open it unless you trust the source."
+                )
+            else:
+                st.info(
+                    "No web link detected. Still verify the content "
+                    "before taking action."
+                )
+
+        else:
+            st.error("No QR code detected. Please upload a clear QR image.")
 st.caption("SmartSMS | Project By Aman and Dushant")
