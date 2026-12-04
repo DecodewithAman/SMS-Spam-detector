@@ -2,6 +2,7 @@
 import streamlit as st
 import joblib
 import re
+import cv2
 import io
 import zipfile
 import urllib.request
