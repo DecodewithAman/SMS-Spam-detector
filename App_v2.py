@@ -102,7 +102,8 @@ def detect_category(message):
 
     else:
         return "⚠️ Other / Unclassified Message"
-        
+
+
 # ==========================================
 # FEATURE 3: FAKE BANK ALERT DETECTION
 # ==========================================
@@ -121,7 +122,9 @@ def detect_fake_bank_alert(message):
         "update kyc", "kyc expired",
         "verify your account", "otp",
         "click here", "immediately",
-        "urgent", "link", "transaction failed"
+        "urgent", "link", "transaction failed",
+        "suspended", "blocked", "verify",
+        "kyc", "password"
     ]
 
     has_bank_keyword = any(
@@ -132,7 +135,11 @@ def detect_fake_bank_alert(message):
         word in msg for word in scam_keywords
     )
 
-    if has_bank_keyword and has_scam_keyword:
+    has_link = bool(detect_links(message))
+
+    if has_bank_keyword and (
+        has_scam_keyword or has_link
+    ):
         return (
             True,
             "Possible Fake Bank Alert",
@@ -145,7 +152,6 @@ def detect_fake_bank_alert(message):
         "No obvious fake bank alert detected",
         "Always verify unexpected banking messages independently."
     )
-
 
 
 # ==========================================
@@ -237,9 +243,11 @@ def generate_safety_advice(message, category, risk_score):
         advice.append(
             "Do not respond. Block and report the message if suspicious."
         )
+
     elif risk_score >= 40:
         status = "Medium Risk"
-        advice.append("Verify the sender before taking action.")
+        advice.append("Verify the sender before taking any action.")
+
     else:
         status = "Low Risk"
         advice.append("Continue using normal safety precautions.")
@@ -321,12 +329,13 @@ if st.button("Analyze Message"):
 
     else:
 
-        # Translate Hindi or Marathi into English
+        # TRANSLATION
         analysis_message = message
 
         if language != "English":
             try:
                 with st.spinner("Translating message..."):
+
                     analysis_message = GoogleTranslator(
                         source="auto",
                         target="en"
@@ -335,19 +344,23 @@ if st.button("Analyze Message"):
                 st.info("Translated Message:")
                 st.write(analysis_message)
 
-            except Exception as e:
+            except Exception:
                 st.error(
                     "Translation failed. Please check your internet "
                     "connection and try again."
                 )
                 st.stop()
 
-        # ML prediction
+        # MACHINE LEARNING PREDICTION
+
         cleaned = clean_text(analysis_message)
+
         features = tfidf.transform([cleaned])
+
         prediction = model.predict(features)[0]
 
-        # Risk score
+        # RISK SCORE
+
         risk_text = message + " " + analysis_message
 
         risk_score, risk_level = calculate_risk_score(
@@ -355,56 +368,49 @@ if st.button("Analyze Message"):
             prediction
         )
 
-        # Category
+        # MESSAGE CATEGORY
+
         category = detect_category(analysis_message)
-        
-# Fake Bank Alert Detection
-bank_alert, bank_title, bank_advice = detect_fake_bank_alert(
-    risk_text
-)
 
-st.divider()
-st.subheader("🏦 Fake Bank Alert Detection")
+        # ======================================
+        # ANALYTICS COUNTERS
+        # ======================================
 
-if bank_alert:
-    st.error("🚨 " + bank_title)
-    st.warning(bank_advice)
-else:
-    st.success("✅ " + bank_title)
-    st.info(bank_advice)
-
-
-        # Analytics
-            st.session_state.total += 1
+        st.session_state.total += 1
 
         if prediction == 1:
             st.session_state.spam += 1
         else:
             st.session_state.ham += 1
 
+        # ======================================
+        # SPAM DETECTION RESULT
+        # ======================================
+
         st.divider()
 
-        # Prediction result
         st.subheader("🔍 Spam Detection Result")
 
         if prediction == 1:
             st.error("🚨 SPAM MESSAGE DETECTED")
+
             st.write(
                 "This message may contain suspicious content."
             )
+
         else:
             st.success("✅ NORMAL MESSAGE")
+
             st.write(
                 "No spam detected by the model."
             )
 
-
-
         # ======================================
-        # RISK SCORE DISPLAY
+        # FEATURE 1: RISK SCORE DISPLAY
         # ======================================
 
         st.divider()
+
         st.subheader("⚠️ Scam Risk Score")
 
         st.metric(
@@ -420,6 +426,7 @@ else:
         # ======================================
 
         st.divider()
+
         st.subheader("🔍 Message Explanation")
 
         reasons = explain_message(analysis_message)
@@ -427,6 +434,7 @@ else:
         if reasons:
             st.write("Suspicious words found:")
             st.write(", ".join(reasons))
+
         else:
             st.write(
                 "No words from our basic suspicious-word list were found."
@@ -457,11 +465,33 @@ else:
         # ======================================
 
         st.divider()
+
         st.subheader("📂 Message Category")
+
         st.info(category)
 
         # ======================================
-        # AI SAFETY ADVISOR
+        # FEATURE 3: FAKE BANK ALERT DETECTION
+        # ======================================
+
+        bank_alert, bank_title, bank_advice = (
+            detect_fake_bank_alert(risk_text)
+        )
+
+        st.divider()
+
+        st.subheader("🏦 Fake Bank Alert Detection")
+
+        if bank_alert:
+            st.error("🚨 " + bank_title)
+            st.warning(bank_advice)
+
+        else:
+            st.success("✅ " + bank_title)
+            st.info(bank_advice)
+
+        # ======================================
+        # FEATURE 2: AI SAFETY ADVISOR
         # ======================================
 
         advisor_status, advisor_reasons, advisor_advice = (
@@ -473,6 +503,7 @@ else:
         )
 
         st.divider()
+
         st.subheader("🛡️ AI Safety Advisor")
 
         st.write(
@@ -495,23 +526,37 @@ else:
 # ==========================================
 
 st.divider()
+
 st.header("📊 Analytics Dashboard")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.metric("Total Messages", st.session_state.total)
-    st.metric("Spam Detected", st.session_state.spam)
+    st.metric(
+        "Total Messages",
+        st.session_state.total
+    )
+
+    st.metric(
+        "Spam Detected",
+        st.session_state.spam
+    )
 
 with col2:
-    st.metric("Normal Messages", st.session_state.ham)
+    st.metric(
+        "Normal Messages",
+        st.session_state.ham
+    )
 
 spam_rate = (
     st.session_state.spam / st.session_state.total * 100
     if st.session_state.total > 0 else 0
 )
 
-st.metric("Spam Percentage", f"{spam_rate:.2f}%")
+st.metric(
+    "Spam Percentage",
+    f"{spam_rate:.2f}%"
+)
 
 
 # ==========================================
@@ -519,6 +564,7 @@ st.metric("Spam Percentage", f"{spam_rate:.2f}%")
 # ==========================================
 
 st.divider()
+
 st.header("📂 Bulk SMS Scanner")
 
 st.write(
@@ -538,14 +584,17 @@ if uploaded_file is not None:
         bulk_df = pd.read_csv(uploaded_file)
 
         if "message" not in bulk_df.columns:
+
             st.error(
                 "CSV must contain a column named 'message'."
             )
 
         elif bulk_df.empty:
+
             st.warning("The uploaded CSV is empty.")
 
         else:
+
             bulk_df["message"] = (
                 bulk_df["message"].fillna("").astype(str)
             )
@@ -571,8 +620,15 @@ if uploaded_file is not None:
 
             col1, col2 = st.columns(2)
 
-            col1.metric("Spam Messages", int(spam_count))
-            col2.metric("Normal Messages", int(normal_count))
+            col1.metric(
+                "Spam Messages",
+                int(spam_count)
+            )
+
+            col2.metric(
+                "Normal Messages",
+                int(normal_count)
+            )
 
             st.subheader("📊 Scan Results")
 
@@ -599,6 +655,7 @@ if uploaded_file is not None:
 # ==========================================
 
 st.divider()
+
 st.header("🤖 ML Model Comparison")
 
 st.write(
@@ -642,9 +699,13 @@ def load_sms_dataset():
 def compare_models(df):
 
     from sklearn.model_selection import train_test_split
+
     from sklearn.feature_extraction.text import TfidfVectorizer
+
     from sklearn.naive_bayes import MultinomialNB
+
     from sklearn.linear_model import LogisticRegression
+
     from sklearn.svm import LinearSVC
 
     from sklearn.metrics import (
@@ -665,11 +726,16 @@ def compare_models(df):
     vectorizer = TfidfVectorizer(max_features=5000)
 
     X_train_tfidf = vectorizer.fit_transform(X_train)
+
     X_test_tfidf = vectorizer.transform(X_test)
 
     models = {
         "Naive Bayes": MultinomialNB(),
-        "Logistic Regression": LogisticRegression(max_iter=1000),
+
+        "Logistic Regression": LogisticRegression(
+            max_iter=1000
+        ),
+
         "Linear SVM": LinearSVC()
     }
 
@@ -677,15 +743,25 @@ def compare_models(df):
 
     for name, current_model in models.items():
 
-        current_model.fit(X_train_tfidf, y_train)
+        current_model.fit(
+            X_train_tfidf,
+            y_train
+        )
 
-        predictions = current_model.predict(X_test_tfidf)
+        predictions = current_model.predict(
+            X_test_tfidf
+        )
 
         results.append({
+
             "Model": name,
 
             "Accuracy": round(
-                accuracy_score(y_test, predictions) * 100, 2
+                accuracy_score(
+                    y_test,
+                    predictions
+                ) * 100,
+                2
             ),
 
             "Precision": round(
@@ -694,7 +770,8 @@ def compare_models(df):
                     predictions,
                     pos_label="spam",
                     zero_division=0
-                ) * 100, 2
+                ) * 100,
+                2
             ),
 
             "Recall": round(
@@ -703,7 +780,8 @@ def compare_models(df):
                     predictions,
                     pos_label="spam",
                     zero_division=0
-                ) * 100, 2
+                ) * 100,
+                2
             ),
 
             "F1-score": round(
@@ -712,8 +790,10 @@ def compare_models(df):
                     predictions,
                     pos_label="spam",
                     zero_division=0
-                ) * 100, 2
+                ) * 100,
+                2
             )
+
         })
 
     return pd.DataFrame(results)
@@ -722,12 +802,16 @@ def compare_models(df):
 if st.button("🚀 Compare ML Models"):
 
     try:
+
         with st.spinner(
             "Downloading dataset and training models..."
         ):
 
             comparison_data = load_sms_dataset()
-            results = compare_models(comparison_data)
+
+            results = compare_models(
+                comparison_data
+            )
 
         st.success("Model comparison completed!")
 
@@ -743,7 +827,12 @@ if st.button("🚀 Compare ML Models"):
 
         st.bar_chart(
             results.set_index("Model")[
-                ["Accuracy", "Precision", "Recall", "F1-score"]
+                [
+                    "Accuracy",
+                    "Precision",
+                    "Recall",
+                    "F1-score"
+                ]
             ]
         )
 
@@ -762,7 +851,10 @@ if st.button("🚀 Compare ML Models"):
         )
 
     except Exception as e:
-        st.error(f"Model comparison failed: {e}")
+
+        st.error(
+            f"Model comparison failed: {e}"
+        )
 
 
 # ==========================================
