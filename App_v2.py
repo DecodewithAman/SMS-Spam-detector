@@ -57,6 +57,41 @@ def detect_links(message):
 # Detect scam category
 def detect_category(message):
     msg = message.lower()
+    # Scam Risk Score
+def calculate_risk_score(message, prediction):
+    msg = message.lower()
+
+    score = 0
+
+    suspicious_words = [
+        "otp", "urgent", "verify", "click",
+        "account blocked", "password",
+        "bank", "winner", "prize",
+        "limited time", "claim now"
+    ]
+
+    for word in suspicious_words:
+        if word in msg:
+            score += 10
+
+    if detect_links(message):
+        score += 20
+
+    if prediction == 1:
+        score += 30
+
+    score = min(score, 100)
+
+    if score >= 70:
+        level = "High Risk"
+    elif score >= 40:
+        level = "Medium Risk"
+    elif score >= 20:
+        level = "Low Risk"
+    else:
+        level = "Very Low Risk"
+
+    return score, level
 
     if any(word in msg for word in [
         "otp", "bank", "account blocked",
