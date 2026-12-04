@@ -375,7 +375,7 @@ else:
 
 
         # Analytics
-        st.session_state.total += 1
+            st.session_state.total += 1
 
         if prediction == 1:
             st.session_state.spam += 1
@@ -397,6 +397,8 @@ else:
             st.write(
                 "No spam detected by the model."
             )
+
+
 
         # ======================================
         # RISK SCORE DISPLAY
