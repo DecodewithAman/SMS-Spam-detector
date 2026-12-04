@@ -614,5 +614,5 @@ else:
 # FOOTER
 # =========================================================
 st.markdown("---")
-st.caption("SmartSMS | Data Science Project | By Aman and Dushant")
+st.caption("SmartSMS | Project | By Aman Bokde")
 st.caption("Important: SmartSMS is an educational screening tool. It can make mistakes; always verify suspicious messages independently.")
