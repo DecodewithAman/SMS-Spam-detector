@@ -207,7 +207,7 @@ risk_score, risk_level = calculate_risk_score(
 )
 
         # Update analytics
-        st.session_state.total += 1
+st.session_state.total += 1
 
         if prediction == 1:
             st.session_state.spam += 1
