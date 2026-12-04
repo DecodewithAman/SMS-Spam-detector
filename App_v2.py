@@ -33,6 +33,26 @@ st.set_page_config(
 # =========================================================
 st.markdown("""
 <style>
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap');
+
+/* Main font */
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif !important;
+}
+
+/* Headings */
+h1, h2, h3 {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px;
+}
+
+/* Buttons */
+.stButton button, .stDownloadButton button {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 600 !important;
+}
 [data-testid="stAppViewContainer"] {
     background: linear-gradient(135deg, #061426 0%, #0b1f3a 52%, #102d50 100%);
     color: #f4f8ff;
