@@ -104,6 +104,18 @@ def detect_category(message):
 
     else:
         return "⚠️ Other / Unclassified Message"
+        # SAVE SMS TO HISTORY
+
+from datetime import datetime
+
+st.session_state.sms_history.append({
+    "Date & Time": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
+    "Message": message,
+    "Prediction": "SPAM" if prediction == 1 else "NORMAL",
+    "Risk Score": f"{risk_score}/100",
+    "Risk Level": risk_level,
+    "Category": category
+})
 
 
 # ==========================================
