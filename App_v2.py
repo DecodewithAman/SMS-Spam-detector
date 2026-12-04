@@ -851,5 +851,37 @@ if uploaded_qr is not None:
 
         except Exception as e:
             st.error(f"QR scanning failed: {e}")
+            
+# ==========================================
+# FEATURE 5: SMS HISTORY DASHBOARD
+# ==========================================
+
+st.divider()
+st.header("📜 SMS History Dashboard")
+
+if st.session_state.sms_history:
+
+    history_df = pd.DataFrame(
+        st.session_state.sms_history
+    )
+
+    st.write(
+        f"Total Analyzed Messages: {len(history_df)}"
+    )
+
+    st.dataframe(
+        history_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    if st.button("🗑️ Clear SMS History"):
+        st.session_state.sms_history = []
+        st.success("SMS history cleared successfully!")
+        st.rerun()
+
+else:
+    st.info("No SMS history available yet. Analyze a message first.")
+
 
 st.caption("SmartSMS | Project By Aman and Dushant")
