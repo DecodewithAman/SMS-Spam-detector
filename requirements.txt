@@ -4,3 +4,4 @@ joblib
 pandas
 deep-translator
 opencv-python-headless
+reportlab
