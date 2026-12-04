@@ -357,6 +357,22 @@ if st.button("Analyze Message"):
 
         # Category
         category = detect_category(analysis_message)
+        
+# Fake Bank Alert Detection
+bank_alert, bank_title, bank_advice = detect_fake_bank_alert(
+    risk_text
+)
+
+st.divider()
+st.subheader("🏦 Fake Bank Alert Detection")
+
+if bank_alert:
+    st.error("🚨 " + bank_title)
+    st.warning(bank_advice)
+else:
+    st.success("✅ " + bank_title)
+    st.info(bank_advice)
+
 
         # Analytics
         st.session_state.total += 1
