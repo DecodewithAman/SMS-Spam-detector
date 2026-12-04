@@ -9,6 +9,7 @@ import zipfile
 import urllib.request
 import pandas as pd
 from pathlib import Path
+from datetime import datetime
 from deep_translator import GoogleTranslator
 
 # ==========================================
@@ -104,18 +105,6 @@ def detect_category(message):
 
     else:
         return "⚠️ Other / Unclassified Message"
-        # SAVE SMS TO HISTORY
-
-from datetime import datetime
-
-st.session_state.sms_history.append({
-    "Date & Time": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
-    "Message": message,
-    "Prediction": "SPAM" if prediction == 1 else "NORMAL",
-    "Risk Score": f"{risk_score}/100",
-    "Risk Level": risk_level,
-    "Category": category
-})
 
 
 # ==========================================
@@ -327,7 +316,6 @@ if "sms_history" not in st.session_state:
     st.session_state.sms_history = []
 
 
-
 # ==========================================
 # WEBSITE DESIGN
 # ==========================================
@@ -419,6 +407,19 @@ if st.button("Analyze Message"):
         # MESSAGE CATEGORY
 
         category = detect_category(analysis_message)
+
+        # SAVE SMS TO HISTORY
+
+        st.session_state.sms_history.append({
+            "Date & Time": datetime.now().strftime(
+                "%d-%m-%Y %I:%M %p"
+            ),
+            "Message": message,
+            "Prediction": "SPAM" if prediction == 1 else "NORMAL",
+            "Risk Score": f"{risk_score}/100",
+            "Risk Level": risk_level,
+            "Category": category
+        })
 
         # ANALYTICS COUNTERS
 
@@ -851,7 +852,8 @@ if uploaded_qr is not None:
 
         except Exception as e:
             st.error(f"QR scanning failed: {e}")
-            
+
+
 # ==========================================
 # FEATURE 5: SMS HISTORY DASHBOARD
 # ==========================================
@@ -881,7 +883,13 @@ if st.session_state.sms_history:
         st.rerun()
 
 else:
-    st.info("No SMS history available yet. Analyze a message first.")
+    st.info(
+        "No SMS history available yet. Analyze a message first."
+    )
 
+
+# ==========================================
+# FOOTER
+# ==========================================
 
 st.caption("SmartSMS | Project By Aman and Dushant")
