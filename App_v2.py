@@ -110,6 +110,60 @@ def detect_category(message):
 # ==========================================
 
 def calculate_risk_score(message, prediction):
+    
+def generate_safety_advice(message, category, risk_score):
+    msg = message.lower()
+
+    reasons = []
+    advice = []
+
+    # Detect suspicious signs
+    if "otp" in msg:
+        reasons.append("The message asks for your OTP.")
+        advice.append("Never share your OTP with anyone.")
+
+    if "password" in msg:
+        reasons.append("The message asks for your password.")
+        advice.append("Never share your password through SMS.")
+
+    if detect_links(message):
+        reasons.append("The message contains a link.")
+        advice.append("Avoid clicking unknown or suspicious links.")
+
+    if any(word in msg for word in [
+        "urgent", "immediately", "limited time",
+        "account blocked", "verify"
+    ]):
+        reasons.append("The message creates urgency or pressure.")
+        advice.append("Do not rush. Verify the message independently.")
+
+    if any(word in msg for word in [
+        "winner", "prize", "lottery", "claim now"
+    ]):
+        reasons.append("The message may contain a fake prize offer.")
+        advice.append("Do not pay money to claim an unexpected prize.")
+
+    if any(word in msg for word in ["bank", "credit card", "account"]):
+        reasons.append("The message mentions banking or account details.")
+        advice.append("Contact your bank using its official website or number.")
+
+    # General risk assessment
+    if not reasons:
+        reasons.append("No obvious suspicious signs were detected.")
+        advice.append("Stay alert and verify unexpected messages.")
+
+    if risk_score >= 70:
+        status = "High Risk"
+        advice.append("Do not respond to this message. Block and report it if suspicious.")
+    elif risk_score >= 40:
+        status = "Medium Risk"
+        advice.append("Verify the sender before taking any action.")
+    else:
+        status = "Low Risk"
+        advice.append("Continue using normal safety precautions.")
+
+    return status, reasons, advice
+
 
     msg = message.lower()
     score = 0
