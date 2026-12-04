@@ -201,6 +201,10 @@ if st.button("Analyze Message"):
         cleaned = clean_text(analysis_message)
         features = tfidf.transform([cleaned])
         prediction = model.predict(features)[0]
+        # Calculate Scam Risk Score
+risk_score, risk_level = calculate_risk_score(
+    analysis_message, prediction
+)
 
         # Update analytics
         st.session_state.total += 1
@@ -211,7 +215,23 @@ if st.button("Analyze Message"):
             st.session_state.ham += 1
 
         st.divider()
+# Scam Risk Score Display
+st.subheader("🛡️ Scam Risk Score")
 
+st.metric("Risk Score", f"{risk_score}%")
+
+st.progress(risk_score / 100)
+
+st.write("Risk Level:", risk_level)
+
+if risk_score >= 70:
+    st.error("🚨 High Risk! Be very careful.")
+elif risk_score >= 40:
+    st.warning("⚠️ Medium Risk! Check this message carefully.")
+elif risk_score >= 20:
+    st.info("🔎 Low Risk. Stay alert.")
+else:
+    st.success("✅ Very Low Risk.")
         # Prediction result
         if prediction == 1:
             st.error("🚨 SPAM MESSAGE DETECTED")
