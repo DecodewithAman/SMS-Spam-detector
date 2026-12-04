@@ -77,7 +77,41 @@ def detect_links(message):
 # ==========================================
 # SCAM CATEGORY
 # ==========================================
+def generate_pdf_report(message, prediction, category, risk_score, risk_level):
 
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.pagesizes import A4
+
+    buffer = io.BytesIO()
+
+    doc = SimpleDocTemplate(buffer, pagesize=A4)
+    styles = getSampleStyleSheet()
+
+    content = []
+
+    content.append(Paragraph("SmartSMS Security Report", styles["Title"]))
+    content.append(Spacer(1, 20))
+
+    content.append(Paragraph("SMS Analysis Report", styles["Heading2"]))
+    content.append(Spacer(1, 10))
+
+    content.append(Paragraph(f"Message: {message}", styles["BodyText"]))
+    content.append(Spacer(1, 10))
+
+    content.append(Paragraph(f"Prediction: {prediction}", styles["BodyText"]))
+    content.append(Paragraph(f"Scam Category: {category}", styles["BodyText"]))
+    content.append(Paragraph(f"Risk Score: {risk_score}/100", styles["BodyText"]))
+    content.append(Paragraph(f"Risk Level: {risk_level}", styles["BodyText"]))
+
+    content.append(Spacer(1, 20))
+    content.append(Paragraph("Stay alert. Never share OTPs or passwords.", styles["Heading2"]))
+
+    doc.build(content)
+
+    buffer.seek(0)
+
+    return buffer
 def detect_category(message):
     msg = message.lower()
 
