@@ -861,4 +861,4 @@ if st.button("🚀 Compare ML Models"):
 # FOOTER
 # ==========================================
 
-st.caption("SmartSMS | Data Science Project")
+st.caption("SmartSMS | Project By Aman and Dushant")
