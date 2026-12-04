@@ -10,7 +10,10 @@ from pathlib import Path
 import zipfile
 import urllib.request
 
-# Load trained models
+# ==========================================
+# LOAD TRAINED MODEL
+# ==========================================
+
 BASE_DIR = Path(__file__).parent
 MODEL_DIR = BASE_DIR / "models"
 
@@ -18,7 +21,10 @@ model = joblib.load(MODEL_DIR / "spam_model.pkl")
 tfidf = joblib.load(MODEL_DIR / "tfidf_vectorizer.pkl")
 
 
-# Clean SMS text
+# ==========================================
+# TEXT CLEANING
+# ==========================================
+
 def clean_text(text):
     text = text.lower()
     text = re.sub(r"http\S+|www\S+", "", text)
@@ -27,7 +33,10 @@ def clean_text(text):
     return text.strip()
 
 
-# Explain suspicious words
+# ==========================================
+# EXPLAIN SUSPICIOUS WORDS
+# ==========================================
+
 def explain_message(message):
     keywords = [
         "free", "winner", "won", "prize",
@@ -45,7 +54,10 @@ def explain_message(message):
     ]
 
 
-# Detect links
+# ==========================================
+# DETECT LINKS
+# ==========================================
+
 def detect_links(message):
     return re.findall(
         r"https?://\S+|www\.\S+",
@@ -54,44 +66,13 @@ def detect_links(message):
     )
 
 
-# Detect scam category
+# ==========================================
+# DETECT SCAM CATEGORY
+# ==========================================
+
 def detect_category(message):
+
     msg = message.lower()
-    # Scam Risk Score
-def calculate_risk_score(message, prediction):
-    msg = message.lower()
-
-    score = 0
-
-    suspicious_words = [
-        "otp", "urgent", "verify", "click",
-        "account blocked", "password",
-        "bank", "winner", "prize",
-        "limited time", "claim now"
-    ]
-
-    for word in suspicious_words:
-        if word in msg:
-            score += 10
-
-    if detect_links(message):
-        score += 20
-
-    if prediction == 1:
-        score += 30
-
-    score = min(score, 100)
-
-    if score >= 70:
-        level = "High Risk"
-    elif score >= 40:
-        level = "Medium Risk"
-    elif score >= 20:
-        level = "Low Risk"
-    else:
-        level = "Very Low Risk"
-
-    return score, level
 
     if any(word in msg for word in [
         "otp", "bank", "account blocked",
@@ -124,7 +105,50 @@ def calculate_risk_score(message, prediction):
         return "⚠️ Other / Unclassified Message"
 
 
-# Page settings
+# ==========================================
+# SCAM RISK SCORE
+# ==========================================
+
+def calculate_risk_score(message, prediction):
+
+    msg = message.lower()
+    score = 0
+
+    suspicious_words = [
+        "otp", "urgent", "verify", "click",
+        "account blocked", "password",
+        "bank", "winner", "prize",
+        "limited time", "claim now"
+    ]
+
+    for word in suspicious_words:
+        if word in msg:
+            score += 10
+
+    if detect_links(message):
+        score += 20
+
+    if prediction == 1:
+        score += 30
+
+    score = min(score, 100)
+
+    if score >= 70:
+        level = "High Risk"
+    elif score >= 40:
+        level = "Medium Risk"
+    elif score >= 20:
+        level = "Low Risk"
+    else:
+        level = "Very Low Risk"
+
+    return score, level
+
+
+# ==========================================
+# PAGE SETTINGS
+# ==========================================
+
 st.set_page_config(
     page_title="SmartSMS",
     page_icon="📩",
@@ -132,7 +156,10 @@ st.set_page_config(
 )
 
 
-# Analytics initialization
+# ==========================================
+# ANALYTICS INITIALIZATION
+# ==========================================
+
 if "total" not in st.session_state:
     st.session_state.total = 0
 
@@ -143,7 +170,10 @@ if "ham" not in st.session_state:
     st.session_state.ham = 0
 
 
-# Website design
+# ==========================================
+# WEBSITE DESIGN
+# ==========================================
+
 st.title("📩 SmartSMS")
 st.subheader("AI-Powered SMS Security System")
 
@@ -155,6 +185,12 @@ message = st.text_area(
     "Enter your SMS message:",
     height=150
 )
+
+
+# ==========================================
+# MULTILINGUAL SUPPORT
+# ==========================================
+
 language = st.selectbox(
     "🌍 Select SMS Language",
     ["English", "Hindi", "Marathi"]
@@ -163,164 +199,236 @@ language = st.selectbox(
 translation_consent = True
 
 if language != "English":
+
     translation_consent = st.checkbox(
-        "I agree to send this message to Google Translate for translation. I will not enter OTPs or sensitive information."
+        "I agree to send this message to Google Translate "
+        "for translation. I will not enter OTPs or sensitive information."
     )
 
 
-# Analyze message
+# ==========================================
+# ANALYZE MESSAGE
+# ==========================================
+
 if st.button("Analyze Message"):
 
-    if message.strip():
+    if not message.strip():
 
-        # Your translation and prediction code
+        st.warning("Please enter a message.")
 
-        # Calculate Scam Risk Score
+    elif language != "English" and not translation_consent:
+
+        st.warning("Please give consent before translating.")
+
+    else:
+
+        # Translate Hindi and Marathi messages
+
+        analysis_message = message
+
+        try:
+
+            if language == "Hindi":
+
+                analysis_message = GoogleTranslator(
+                    source="hi",
+                    target="en"
+                ).translate(message)
+
+            elif language == "Marathi":
+
+                analysis_message = GoogleTranslator(
+                    source="mr",
+                    target="en"
+                ).translate(message)
+
+        except Exception:
+
+            st.error(
+                "Translation failed. Check your internet connection "
+                "and try again."
+            )
+
+            st.stop()
+
+        # Display translation
+
+        if language != "English":
+
+            st.info("English Translation:")
+
+            st.write(analysis_message)
+
+        # Machine Learning Prediction
+
+        cleaned = clean_text(analysis_message)
+
+        features = tfidf.transform([cleaned])
+
+        prediction = model.predict(features)[0]
+
+        # Calculate Risk Score
+
         risk_score, risk_level = calculate_risk_score(
-            analysis_message, prediction
+            analysis_message,
+            prediction
         )
 
+        # ======================================
+        # SCAM RISK SCORE DISPLAY
+        # ======================================
+
         st.divider()
 
-        # Scam Risk Score Display
-        st.subheader("🛡️ Scam Risk Score")
-        st.metric("Risk Score", f"{risk_score}%")
-        st.progress(risk_score / 100)
-        st.write("Risk Level:", risk_level)
-
-        if risk_score >= 70:
-            st.error("🚨 High Risk! Be very careful.")
-        elif risk_score >= 40:
-            st.warning("⚠️ Medium Risk! Check this message carefully.")
-        elif risk_score >= 20:
-            st.info("🔎 Low Risk. Stay alert.")
-        else:
-            st.success("✅ Very Low Risk.")
-
-        
-        # Scam Risk Score Display
-        st.divider()
         st.subheader("🛡️ Scam Risk Score")
 
-        st.metric("Risk Score", f"{risk_score}%")
+        st.metric(
+            "Risk Score",
+            f"{risk_score}%"
+        )
+
         st.progress(risk_score / 100)
 
         st.write("Risk Level:", risk_level)
 
         if risk_score >= 70:
+
             st.error("🚨 High Risk! Be very careful.")
+
         elif risk_score >= 40:
-            st.warning("⚠️ Medium Risk! Check this message carefully.")
+
+            st.warning(
+                "⚠️ Medium Risk! Check this message carefully."
+            )
+
         elif risk_score >= 20:
+
             st.info("🔎 Low Risk. Stay alert.")
+
         else:
+
             st.success("✅ Very Low Risk.")
 
-        # Prediction result
-        if prediction == 1:
-            st.error("🚨 SPAM MESSAGE DETECTED")
-            st.write("This message may contain suspicious content.")
-        else:
-            st.success("✅ NORMAL MESSAGE")
-            st.write("No spam detected by the model.")
-
-        # Update analytics
-        st.session_state.total += 1
-
-        if prediction == 1:
-            st.session_state.spam += 1
-        else:
-            st.session_state.ham += 1
-
-        # Update analytics
-        st.session_state.total += 1
-
- if prediction == 1:
-            st.session_state.spam += 1
-        else:
-            st.session_state.ham += 1
+        # ======================================
+        # PREDICTION RESULT
+        # ======================================
 
         st.divider()
-# Scam Risk Score Display
-st.subheader("🛡️ Scam Risk Score")
 
-st.metric("Risk Score", f"{risk_score}%")
+        st.subheader("🤖 ML Prediction")
 
-st.progress(risk_score / 100)
-
-st.write("Risk Level:", risk_level)
-
-if risk_score >= 70:
-    st.error("🚨 High Risk! Be very careful.")
-elif risk_score >= 40:
-    st.warning("⚠️ Medium Risk! Check this message carefully.")
-elif risk_score >= 20:
-    st.info("🔎 Low Risk. Stay alert.")
-else:
-    st.success("✅ Very Low Risk.")
-        # Prediction result
         if prediction == 1:
+
             st.error("🚨 SPAM MESSAGE DETECTED")
+
             st.write(
                 "This message may contain suspicious content."
             )
+
         else:
+
             st.success("✅ NORMAL MESSAGE")
+
             st.write(
                 "No spam detected by the model."
             )
 
-        # Explanation
+        # ======================================
+        # UPDATE ANALYTICS
+        # ======================================
+
+        st.session_state.total += 1
+
+        if prediction == 1:
+
+            st.session_state.spam += 1
+
+        else:
+
+            st.session_state.ham += 1
+
+        # ======================================
+        # MESSAGE EXPLANATION
+        # ======================================
+
         st.subheader("🔍 Message Explanation")
 
         reasons = explain_message(analysis_message)
 
         if reasons:
+
             st.write("Suspicious words found:")
+
             st.write(", ".join(reasons))
+
         else:
+
             st.write(
                 "No words from our basic suspicious-word list were found."
             )
 
-        # Link security
+        # ======================================
+        # LINK SECURITY CHECK
+        # ======================================
+
         st.subheader("🔗 Link Security Check")
 
         links = detect_links(message)
 
         if links:
+
             st.warning(
-                "This message contains links. Be careful before opening them."
+                "This message contains links. "
+                "Be careful before opening them."
             )
 
             for link in links:
+
                 st.code(link)
+
         else:
+
             st.success("No links detected.")
 
-        # Scam category
+        # ======================================
+        # SCAM CATEGORY
+        # ======================================
+
         st.subheader("📂 Message Category")
 
         category = detect_category(analysis_message)
 
         st.info(category)
 
-    else:
-        st.warning("Please enter a message.")
 
+# ==========================================
+# ANALYTICS DASHBOARD
+# ==========================================
 
-# Analytics dashboard
 st.divider()
+
 st.header("📊 Analytics Dashboard")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.metric("Total Messages", st.session_state.total)
-    st.metric("Spam Detected", st.session_state.spam)
+
+    st.metric(
+        "Total Messages",
+        st.session_state.total
+    )
+
+    st.metric(
+        "Spam Detected",
+        st.session_state.spam
+    )
 
 with col2:
-    st.metric("Normal Messages", st.session_state.ham)
+
+    st.metric(
+        "Normal Messages",
+        st.session_state.ham
+    )
 
 
 spam_rate = (
@@ -328,13 +436,18 @@ spam_rate = (
     if st.session_state.total > 0 else 0
 )
 
-st.metric("Spam Percentage", f"{spam_rate:.2f}%")
+st.metric(
+    "Spam Percentage",
+    f"{spam_rate:.2f}%"
+)
 
 
-st.divider()
-
+# ==========================================
 # BULK SMS SCANNER
+# ==========================================
+
 st.divider()
+
 st.header("📂 Bulk SMS Scanner")
 
 st.write(
@@ -351,17 +464,21 @@ uploaded_file = st.file_uploader(
 if uploaded_file is not None:
 
     try:
+
         bulk_df = pd.read_csv(uploaded_file)
 
         if "message" not in bulk_df.columns:
+
             st.error(
                 "CSV must contain a column named 'message'."
             )
 
         elif bulk_df.empty:
+
             st.warning("The uploaded CSV is empty.")
 
         else:
+
             bulk_df["message"] = (
                 bulk_df["message"].fillna("").astype(str)
             )
@@ -387,11 +504,22 @@ if uploaded_file is not None:
 
             col1, col2 = st.columns(2)
 
-            col1.metric("Spam Messages", int(spam_count))
-            col2.metric("Normal Messages", int(normal_count))
+            col1.metric(
+                "Spam Messages",
+                int(spam_count)
+            )
+
+            col2.metric(
+                "Normal Messages",
+                int(normal_count)
+            )
 
             st.subheader("📊 Scan Results")
-            st.dataframe(bulk_df, use_container_width=True)
+
+            st.dataframe(
+                bulk_df,
+                use_container_width=True
+            )
 
             csv_data = bulk_df.to_csv(index=False)
 
@@ -403,17 +531,23 @@ if uploaded_file is not None:
             )
 
     except Exception as e:
+
         st.error(f"Unable to process CSV: {e}")
 
+
+# ==========================================
 # MACHINE LEARNING MODEL COMPARISON
+# ==========================================
 
 st.divider()
+
 st.header("🤖 ML Model Comparison")
 
 st.write(
     "Compare three machine learning algorithms "
     "using the SMS Spam Collection dataset."
 )
+
 
 @st.cache_data(show_spinner=False)
 def load_sms_dataset():
@@ -424,9 +558,11 @@ def load_sms_dataset():
     )
 
     with urllib.request.urlopen(url, timeout=60) as response:
+
         zip_data = response.read()
 
     with zipfile.ZipFile(io.BytesIO(zip_data)) as archive:
+
         filename = next(
             name for name in archive.namelist()
             if name.endswith("SMSSpamCollection")
@@ -453,6 +589,7 @@ def compare_models(df):
     from sklearn.naive_bayes import MultinomialNB
     from sklearn.linear_model import LogisticRegression
     from sklearn.svm import LinearSVC
+
     from sklearn.metrics import (
         accuracy_score,
         precision_score,
@@ -471,6 +608,7 @@ def compare_models(df):
     vectorizer = TfidfVectorizer(max_features=5000)
 
     X_train_tfidf = vectorizer.fit_transform(X_train)
+
     X_test_tfidf = vectorizer.transform(X_test)
 
     models = {
@@ -484,31 +622,44 @@ def compare_models(df):
     for name, model in models.items():
 
         model.fit(X_train_tfidf, y_train)
+
         predictions = model.predict(X_test_tfidf)
 
         results.append({
+
             "Model": name,
+
             "Accuracy": round(
                 accuracy_score(y_test, predictions) * 100, 2
             ),
+
             "Precision": round(
                 precision_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
+                    y_test,
+                    predictions,
+                    pos_label="spam",
+                    zero_division=0
                 ) * 100, 2
             ),
+
             "Recall": round(
                 recall_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
+                    y_test,
+                    predictions,
+                    pos_label="spam",
+                    zero_division=0
                 ) * 100, 2
             ),
+
             "F1-score": round(
                 f1_score(
-                    y_test, predictions,
-                    pos_label="spam", zero_division=0
+                    y_test,
+                    predictions,
+                    pos_label="spam",
+                    zero_division=0
                 ) * 100, 2
             )
+
         })
 
     return pd.DataFrame(results)
@@ -517,14 +668,19 @@ def compare_models(df):
 if st.button("🚀 Compare ML Models"):
 
     try:
-        with st.spinner("Downloading dataset and training models..."):
+
+        with st.spinner(
+            "Downloading dataset and training models..."
+        ):
 
             comparison_data = load_sms_dataset()
+
             results = compare_models(comparison_data)
 
         st.success("Model comparison completed!")
 
         st.subheader("📊 Model Performance")
+
         st.dataframe(
             results,
             use_container_width=True,
@@ -554,7 +710,12 @@ if st.button("🚀 Compare ML Models"):
         )
 
     except Exception as e:
+
         st.error(f"Model comparison failed: {e}")
 
-st.caption("SmartSMS | Data Science Project")
 
+# ==========================================
+# FOOTER
+# ==========================================
+
+st.caption("SmartSMS | Data Science Project")
