@@ -1,4 +1,5 @@
 
+import numpy as np
 import streamlit as st
 import joblib
 import re
@@ -153,6 +154,21 @@ def detect_fake_bank_alert(message):
         "No obvious fake bank alert detected",
         "Always verify unexpected banking messages independently."
     )
+    def scan_qr_code(uploaded_file):
+    file_bytes = uploaded_file.getvalue()
+    image_array = np.frombuffer(file_bytes, dtype=np.uint8)
+    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
+    if image is None:
+        return None
+
+    detector = cv2.QRCodeDetector()
+    decoded_text, points, _ = detector.detectAndDecode(image)
+
+    if decoded_text:
+        return decoded_text
+
+    return None
 
 
 # ==========================================
