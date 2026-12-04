@@ -111,6 +111,45 @@ def detect_category(message):
 # FEATURE 3: FAKE BANK ALERT DETECTION
 # ==========================================
 
+def analyze_sender(sender):
+    sender = sender.strip()
+    reasons = []
+    score = 0
+
+    if not sender:
+        return 0, "Unknown", ["No sender information provided."]
+
+    if len(sender) < 5:
+        score += 20
+        reasons.append("Sender ID is unusually short.")
+
+    if len(sender) > 15:
+        score += 20
+        reasons.append("Sender ID is unusually long.")
+
+    if not sender.replace("+", "").replace("-", "").replace(" ", "").isdigit():
+        if any(char.isdigit() for char in sender):
+            score += 15
+            reasons.append("Sender ID contains a mixed letter-number pattern.")
+
+    if sender.lower() in ["unknown", "private", "anonymous", "hidden"]:
+        score += 40
+        reasons.append("Sender identity is hidden or unknown.")
+
+    score = min(score, 100)
+
+    if score >= 50:
+        level = "High Risk"
+    elif score >= 20:
+        level = "Medium Risk"
+    else:
+        level = "Low Risk"
+
+    if not reasons:
+        reasons.append("No obvious suspicious sender pattern detected.")
+
+    return score, level, reasons
+
 def detect_fake_bank_alert(message):
     msg = message.lower()
 
