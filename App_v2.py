@@ -451,6 +451,26 @@ if st.button("Analyze Message"):
         st.subheader("📂 Message Category")
 
         category = detect_category(analysis_message)
+        
+advisor_status, advisor_reasons, advisor_advice = generate_safety_advice(
+    analysis_message,
+    category,
+    risk_score
+)
+
+st.divider()
+st.subheader("🛡️ AI Safety Advisor")
+
+st.write(f"Risk Assessment: **{advisor_status}**")
+
+st.markdown("**Why is this message suspicious?**")
+for reason in advisor_reasons:
+    st.write("⚠️ " + reason)
+
+st.markdown("**What should you do?**")
+for tip in advisor_advice:
+    st.write("✅ " + tip)
+
 
         st.info(category)
 
