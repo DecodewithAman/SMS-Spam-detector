@@ -139,33 +139,33 @@ if st.button("Analyze Message"):
     if message.strip():
 
         if language != "English" and not translation_consent:
-    st.warning("Please give consent before translating.")
-    st.stop()
+            st.warning("Please give consent before translating.")
+            st.stop()
 
-analysis_message = message
+        analysis_message = message
 
-try:
-    if language == "Hindi":
-        analysis_message = GoogleTranslator(
-            source="hi", target="en"
-        ).translate(message)
+        try:
+            if language == "Hindi":
+                analysis_message = GoogleTranslator(
+                    source="hi", target="en"
+                ).translate(message)
 
-    elif language == "Marathi":
-        analysis_message = GoogleTranslator(
-            source="mr", target="en"
-        ).translate(message)
+            elif language == "Marathi":
+                analysis_message = GoogleTranslator(
+                    source="mr", target="en"
+                ).translate(message)
 
-except Exception:
-    st.error("Translation failed. Check your internet connection and try again.")
-    st.stop()
+        except Exception:
+            st.error("Translation failed. Check your internet connection and try again.")
+            st.stop()
 
-if language != "English":
-    st.info("English Translation:")
-    st.write(analysis_message)
+        if language != "English":
+            st.info("English Translation:")
+            st.write(analysis_message)
 
-cleaned = clean_text(analysis_message)
-features = tfidf.transform([cleaned])
-prediction = model.predict(features)[0]
+        cleaned = clean_text(analysis_message)
+        features = tfidf.transform([cleaned])
+        prediction = model.predict(features)[0]
 
         # Update analytics
         st.session_state.total += 1
