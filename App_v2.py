@@ -192,7 +192,7 @@ prediction = model.predict(features)[0]
         # Explanation
         st.subheader("🔍 Message Explanation")
 
-        reasons = explain_message(message)
+        reasons = explain_message(analysis_message)
 
         if reasons:
             st.write("Suspicious words found:")
