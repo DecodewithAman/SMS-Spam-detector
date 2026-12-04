@@ -626,29 +626,117 @@ p, label, span {
     border: 1px solid #66d9ff;
 }
 
-/* Metric cards */
+
+# ==========================================
+# SMARTSMS DARK BLUE + GLASSMORPHISM THEME
+# ==========================================
+
+st.markdown("""
+<style>
+
+/* Main dark blue background */
+[data-testid="stAppViewContainer"] {
+    background: linear-gradient(
+        135deg,
+        #061426 0%,
+        #0b1f3a 50%,
+        #102d50 100%
+    );
+    color: #ffffff;
+}
+
+/* Header */
+[data-testid="stHeader"] {
+    background: rgba(6, 20, 38, 0.8);
+}
+
+/* Main content */
+[data-testid="stMain"] {
+    background: transparent;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: #66d9ff !important;
+}
+
+/* Normal text */
+p, label, span {
+    color: #e6f3ff;
+}
+
+/* Input fields */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #132c49 !important;
+    color: white !important;
+    border: 1px solid #247ba8 !important;
+    border-radius: 10px !important;
+}
+
+/* Buttons */
+.stButton button {
+    background: linear-gradient(90deg, #087ca7, #16b8d4);
+    color: white !important;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-weight: bold;
+    transition: 0.3s ease;
+}
+
+.stButton button:hover {
+    background: linear-gradient(90deg, #16b8d4, #087ca7);
+    border: 1px solid #66d9ff;
+    box-shadow: 0 0 15px rgba(22, 184, 212, 0.35);
+}
+
+/* Glassmorphism cards */
+[data-testid="stMetric"],
+[data-testid="stExpander"],
+[data-testid="stAlert"],
+[data-testid="stFileUploader"],
+[data-testid="stDataFrame"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(18, 48, 78, 0.55) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(75, 190, 255, 0.25) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 20px rgba(0, 150, 255, 0.08);
+}
+
+/* Metric card spacing */
 [data-testid="stMetric"] {
-    background: rgba(20, 53, 83, 0.75);
     padding: 15px;
-    border-radius: 12px;
-    border: 1px solid #245477;
 }
 
 /* Data tables */
 [data-testid="stDataFrame"] {
-    border: 1px solid #245477;
-    border-radius: 10px;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
-/* Dividers */
+/* Glowing separators */
 hr {
-    border-color: #245477 !important;
+    border-color: rgba(70, 180, 255, 0.35) !important;
+    box-shadow: 0 0 8px rgba(0, 170, 255, 0.15);
+}
+
+/* Smooth card transitions */
+[data-testid="stMetric"],
+[data-testid="stExpander"],
+[data-testid="stAlert"] {
+    transition: all 0.3s ease;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
-
 
 # ==========================================
 # ANALYTICS INITIALIZATION
