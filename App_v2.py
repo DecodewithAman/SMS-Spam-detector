@@ -553,7 +553,7 @@ for tip in advisor_advice:
     st.write("✅ " + tip)
 
 
-        st.info(category)
+st.info(category)
 
 
 # ==========================================
