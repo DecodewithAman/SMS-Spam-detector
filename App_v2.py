@@ -531,6 +531,96 @@ st.set_page_config(
     layout="centered"
 )
 
+# ==========================================
+# SMARTSMS DARK BLUE CYBERSECURITY THEME
+# ==========================================
+
+st.markdown("""
+<style>
+
+/* Main background */
+[data-testid="stAppViewContainer"] {
+    background: linear-gradient(
+        135deg,
+        #061426 0%,
+        #0b1f3a 50%,
+        #102d50 100%
+    );
+    color: #ffffff;
+}
+
+/* Main content area */
+[data-testid="stHeader"] {
+    background: rgba(6, 20, 38, 0.8);
+}
+
+[data-testid="stMain"] {
+    background: transparent;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: #66d9ff !important;
+}
+
+/* Normal text */
+p, label, span {
+    color: #e6f3ff;
+}
+
+/* Input boxes */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #132c49 !important;
+    color: white !important;
+    border: 1px solid #247ba8 !important;
+    border-radius: 10px !important;
+}
+
+/* Buttons */
+.stButton button {
+    background: linear-gradient(90deg, #087ca7, #16b8d4);
+    color: white !important;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.stButton button:hover {
+    background: linear-gradient(90deg, #16b8d4, #087ca7);
+    border: 1px solid #66d9ff;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: rgba(20, 53, 83, 0.75);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid #245477;
+}
+
+/* Data tables */
+[data-testid="stDataFrame"] {
+    border: 1px solid #245477;
+    border-radius: 10px;
+}
+
+/* Dividers */
+hr {
+    border-color: #245477 !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
 
 # ==========================================
 # ANALYTICS INITIALIZATION
